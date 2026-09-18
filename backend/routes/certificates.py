@@ -13,12 +13,6 @@ from utils.pdf_generator import generate_certificate_pdf, CERT_DIR
 
 router = APIRouter(tags=["certificates"])
 
-# Ensure index for certificate number and uniqueness
-try:
-    db.certificates.create_index("certificate_number", unique=True)
-    db.certificates.create_index([("event_id", 1), ("student_id", 1)], unique=True)
-except Exception:
-    pass
 
 def verify_event_admin(event_id: str, current_user: UserResponse):
     if not ObjectId.is_valid(event_id):

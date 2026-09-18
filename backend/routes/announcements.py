@@ -10,12 +10,6 @@ import uuid
 
 router = APIRouter(tags=["announcements"])
 
-try:
-    db.announcements.create_index("status")
-    db.announcements.create_index("committee_id")
-    db.announcements.create_index("created_at")
-except Exception:
-    pass
 
 def _get_committee_name(committee_id):
     if not committee_id:

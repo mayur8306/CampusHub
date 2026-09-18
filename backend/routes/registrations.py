@@ -11,11 +11,6 @@ from datetime import datetime, timezone
 
 router = APIRouter(tags=["registrations"])
 
-# Ensure index for duplicate registration prevention
-try:
-    db.registrations.create_index([("event_id", 1), ("student_id", 1)], unique=True)
-except Exception:
-    pass
 
 def format_registration(reg_doc) -> RegistrationResponse:
     return RegistrationResponse(

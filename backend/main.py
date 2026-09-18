@@ -22,10 +22,50 @@ from routes.gallery import router as gallery_router
 from routes.feedback import router as feedback_router
 from routes.analytics import router as analytics_router
 
+from contextlib import asynccontextmanager
+import logging
+
+logger = logging.getLogger(__name__)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Create MongoDB indexes on startup
+    try:
+        # registrations
+        db.registrations.create_index([("event_id", 1), ("student_id", 1)], unique=True)
+        
+        # feedback
+        db.feedback.create_index([("event_id", 1), ("student_id", 1)], unique=True)
+        db.feedback.create_index("event_id")
+        db.feedback.create_index("student_id")
+        db.feedback.create_index("created_at")
+        
+        # announcements
+        db.announcements.create_index("status")
+        db.announcements.create_index("committee_id")
+        db.announcements.create_index("created_at")
+        
+        # gallery
+        db.gallery.create_index("event_id")
+        db.gallery.create_index("committee_id")
+        db.gallery.create_index("status")
+        
+        # certificates
+        db.certificates.create_index("certificate_number", unique=True)
+        db.certificates.create_index([("event_id", 1), ("student_id", 1)], unique=True)
+        
+        logger.info("MongoDB indexes created successfully.")
+    except Exception as e:
+        logger.error(f"Failed to create MongoDB indexes on startup: {e}")
+        
+    yield
+    # No shutdown logic needed yet
+
 app = FastAPI(
     title="CampusHub API",
     description="College Committee & Event Management Platform",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
 
 # Configure CORS origins: combine local development defaults with CORS_ORIGINS from environment

@@ -17,12 +17,6 @@ try:
 except OSError:
     pass
 
-try:
-    db.gallery.create_index("event_id")
-    db.gallery.create_index("committee_id")
-    db.gallery.create_index("status")
-except Exception:
-    pass
 
 MAX_FILE_SIZE = 5 * 1024 * 1024 # 5 MB
 ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"]

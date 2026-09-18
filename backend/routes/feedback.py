@@ -9,13 +9,6 @@ import pymongo
 
 router = APIRouter(tags=["feedback"])
 
-try:
-    db.feedback.create_index([("event_id", 1), ("student_id", 1)], unique=True)
-    db.feedback.create_index("event_id")
-    db.feedback.create_index("student_id")
-    db.feedback.create_index("created_at")
-except Exception:
-    pass
 
 @router.post("/api/events/{event_id}/feedback", response_model=FeedbackResponse)
 async def submit_feedback(

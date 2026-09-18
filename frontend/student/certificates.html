@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Certificates - CampusHub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+    
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="app-sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <a href="#" class="sidebar-brand">CampusHub Student</a>
+            </div>
+            <nav class="sidebar-nav">
+
+                <a href="/student/dashboard.html" class="sidebar-link">Dashboard</a>
+                <a href="/student/events.html" class="sidebar-link">Events</a>
+                <a href="/student/registrations.html" class="sidebar-link">My Registrations</a>
+                <a href="/student/certificates.html" class="sidebar-link active">Certificates</a>
+                <a href="/student/gallery.html" class="sidebar-link">Gallery</a>
+                <a href="/student/profile.html" class="sidebar-link">Profile</a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="app-main">
+            <!-- Topbar -->
+            <header class="app-topbar">
+                <div class="d-flex align-items-center">
+                    <button class="mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('show')">☰</button>
+                    <h1 class="topbar-title">My Certificates</h1>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-muted fw-medium" id="userName">User</span>
+                    <button class="btn btn-outline-danger btn-sm" data-action="logout">Log Out</button>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="app-content">
+<div class="container py-5">
+        <div class="row mb-4 align-items-center">
+            <div class="col-md-8">
+                <h2 class="fw-bold">My Certificates</h2>
+                <p class="text-muted">Certificates you've earned from attending CampusHub events.</p>
+            </div>
+        </div>
+
+        <div class="row g-4" id="certContainer">
+            <div class="col-12 empty-state">Loading certificates...</div>
+        </div>
+    </div>
+
+    
+            </div>
+        </main>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await Auth.requireAuth(['student']);
+            if (!user) return;
+            document.getElementById('userName').textContent = user.name;
+            
+            try {
+                const certs = await ApiClient.get('/certificates');
+                const container = document.getElementById('certContainer');
+                
+                if (certs.length === 0) {
+                    container.innerHTML = '<div class="col-12"><div class="empty-state">You have no certificates yet. Attend an event to earn one!</div></div>';
+                    return;
+                }
+                
+                container.innerHTML = '';
+                certs.forEach(c => {
+                    const col = document.createElement('div');
+                    col.className = 'col-md-4';
+                    col.innerHTML = `
+                        <div class="card card-hover h-100 shadow-sm border-0">
+                            <div class="card-body text-center p-4">
+                                <div class="fs-1 mb-3 text-warning">🎓</div>
+                                <h5 class="fw-bold mb-2">${c.event_name}</h5>
+                                <p class="text-muted small mb-1">${c.committee_name}</p>
+                                <p class="text-muted small mb-1">Certificate No: ${c.certificate_number}</p>
+                                <p class="text-muted small mb-3">Issued: ${formatDate(c.issued_at)}</p>
+                                <a href="${API_BASE_URL.replace('/api', '')}${c.file_path}" target="_blank" class="btn btn-outline-primary w-100 mb-2">View Certificate</a>
+                                <button class="btn btn-outline-primary w-100" onclick="downloadCert('${c.id}')">Download PDF</button>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(col);
+                });
+            } catch (err) {
+                document.getElementById('certContainer').innerHTML = '<div class="col-12 text-danger text-center py-5">Failed to load certificates.</div>';
+            }
+        });
+        
+        async function downloadCert(id) {
+            try {
+                const url = API_BASE_URL + '/certificates/' + id + '/download';
+                const token = localStorage.getItem('token');
+                // Create a temporary anchor to download from the protected API, but wait - download APIs with JWT are tricky in pure HTML unless we fetch it as a blob
+                const response = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token } });
+                if (!response.ok) throw new Error('Download failed');
+                const blob = await response.blob();
+                const blobUrl = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = blobUrl;
+                // We don't have the exact filename from headers easily without CORS exposition, so we use a fallback
+                a.download = `Certificate_${id}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(blobUrl);
+                showToast('Certificate downloaded');
+            } catch (e) {
+                showToast(e.message || 'Error downloading', 'danger');
+            }
+        }
+    </script>
+</body>
+</html>

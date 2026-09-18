@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Registrations - Admin - CampusHub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+    
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="app-sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <a href="#" class="sidebar-brand">CampusHub Admin</a>
+            </div>
+            <nav class="sidebar-nav">
+
+                <a href="/admin/dashboard.html" class="sidebar-link">Dashboard</a>
+                <a href="/admin/events.html" class="sidebar-link">Events</a>
+                <a href="/admin/registrations.html" class="sidebar-link active">Registrations</a>
+                <a href="/admin/attendance.html" class="sidebar-link">Attendance</a>
+                <a href="/admin/certificates.html" class="sidebar-link">Certificates</a>
+                <a href="/admin/announcements.html" class="sidebar-link">Announcements</a>
+                <a href="/admin/gallery.html" class="sidebar-link">Gallery</a>
+                <a href="/admin/feedback.html" class="sidebar-link">Feedback</a>
+                <a href="/admin/analytics.html" class="sidebar-link">Analytics</a>
+
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="app-main">
+            <!-- Topbar -->
+            <header class="app-topbar">
+                <div class="d-flex align-items-center">
+                    <button class="mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('show')">☰</button>
+                    <h1 class="topbar-title">Manage Registrations</h1>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-muted fw-medium" id="userName">User</span>
+                    <button class="btn btn-outline-danger btn-sm" data-action="logout">Log Out</button>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="app-content">
+<div class="container-fluid py-4">
+
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h2>Registrations</h2>
+                        <p class="text-muted mb-0">View all student registrations for your events.</p>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-body p-3">
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <input type="text" id="filterSearch" class="form-control" placeholder="Search by name or email...">
+                            </div>
+                            <div class="col-md-3">
+                                <select id="filterEvent" class="form-select">
+                                    <option value="">All Events</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <select id="filterStatus" class="form-select">
+                                    <option value="">All Statuses</option>
+                                    <option value="registered">Registered</option>
+                                    <option value="cancelled">Cancelled</option>
+                                </select>
+                            
+</div>
+                </div>
+
+                <div class="card">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Event</th>
+                                    <th>Status</th>
+                                    <th>Attendance</th>
+                                </tr>
+                            </thead>
+                            <tbody id="regTableBody">
+                                <tr><td colspan="4" class="text-center py-4 text-muted">Loading registrations...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+            </div>
+        </main>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        let currentUser = null;
+        let allRegs = [];
+        let allEvents = [];
+        
+        document.addEventListener('DOMContentLoaded', async () => {
+            currentUser = await Auth.requireAuth(['committee_admin', 'super_admin']);
+            if (!currentUser) return;
+            document.getElementById('userName').textContent = currentUser.name;
+            
+            // Attach filters
+            document.getElementById('filterSearch').addEventListener('input', renderRegs);
+            document.getElementById('filterEvent').addEventListener('change', renderRegs);
+            document.getElementById('filterStatus').addEventListener('change', renderRegs);
+
+            await loadData();
+        });
+
+        async function loadData() {
+            try {
+                const events = await ApiClient.get('/events');
+                if (currentUser.role === 'super_admin') {
+                    allEvents = events;
+                } else {
+                    allEvents = events.filter(e => e.committee_id === currentUser.committee_id);
+                }
+                
+                const evSelect = document.getElementById('filterEvent');
+                allEvents.forEach(e => {
+                    const opt = document.createElement('option');
+                    opt.value = e.id;
+                    opt.textContent = e.title;
+                    evSelect.appendChild(opt);
+                });
+
+                const enrichedRegs = [];
+                for (let ev of allEvents) {
+                    try {
+                        const att = await ApiClient.get(`/events/${ev.id}/attendance`);
+                        att.forEach(a => {
+                            enrichedRegs.push({
+                                ...a,
+                                event_title: ev.title,
+                                event_id: ev.id
+                            });
+                        });
+                    } catch(e) {}
+                }
+                
+                allRegs = enrichedRegs;
+                renderRegs();
+            } catch (err) {
+                document.getElementById('regTableBody').innerHTML = '<tr><td colspan="4" class="text-center py-4 text-danger">Failed to load data.</td></tr>';
+            }
+        }
+
+        function renderRegs() {
+            const search = document.getElementById('filterSearch').value.toLowerCase();
+            const evFilter = document.getElementById('filterEvent').value;
+            const stFilter = document.getElementById('filterStatus').value;
+            
+            const filtered = allRegs.filter(r => {
+                const sName = r.student_name ? r.student_name.toLowerCase() : '';
+                const sEmail = r.student_email ? r.student_email.toLowerCase() : '';
+                if (search && !sName.includes(search) && !sEmail.includes(search)) return false;
+                if (evFilter && r.event_id !== evFilter) return false;
+                if (stFilter && r.registration_status !== stFilter) return false;
+                return true;
+            });
+
+            const tbody = document.getElementById('regTableBody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-muted">No registrations found matching criteria.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = '';
+            filtered.forEach(r => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>
+                        <div class="fw-medium text-dark">${r.student_name || 'Student'}</div>
+                        <div class="small text-muted">${r.student_email || ''}</div>
+                    </td>
+                    <td class="align-middle">${r.event_title}</td>
+                    <td class="align-middle">${getStatusBadge(r.registration_status)}</td>
+                    <td class="align-middle">
+                        ${r.attended ? '<span class="badge badge-success">Attended</span>' : '<span class="badge badge-secondary">Pending</span>'}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+    </script>
+</body>
+</html>

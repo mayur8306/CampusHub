@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Admin Dashboard - CampusHub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+    
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="app-sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <a href="#" class="sidebar-brand">CampusHub Super Admin</a>
+            </div>
+            <nav class="sidebar-nav">
+
+                <a href="/superadmin/dashboard.html" class="sidebar-link active">Dashboard</a>
+                                <a href="/superadmin/committees.html" class="sidebar-link">Committees</a>
+                <a href="/superadmin/admins.html" class="sidebar-link">Admins</a>
+                <a href="/admin/events.html" class="sidebar-link">Events</a>
+                <a href="/admin/registrations.html" class="sidebar-link">Registrations</a>
+                <a href="/admin/attendance.html" class="sidebar-link">Attendance</a>
+                <a href="/superadmin/certificates.html" class="sidebar-link">Certificates</a>
+                <a href="/superadmin/announcements.html" class="sidebar-link">Announcements</a>
+                <a href="/superadmin/gallery.html" class="sidebar-link">Gallery</a>
+                <a href="/superadmin/feedback.html" class="sidebar-link">Feedback</a>
+                <a href="/superadmin/analytics.html" class="sidebar-link">Analytics</a>
+
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="app-main">
+            <!-- Topbar -->
+            <header class="app-topbar">
+                <div class="d-flex align-items-center">
+                    <button class="mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('show')">☰</button>
+                    <h1 class="topbar-title">Super Admin Dashboard</h1>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-muted fw-medium" id="userName">User</span>
+                    <button class="btn btn-outline-danger btn-sm" data-action="logout">Log Out</button>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="app-content">
+<div class="container-fluid py-4">
+
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h2>Platform Overview</h2>
+                        <p class="text-muted mb-0">High-level view of all committees, admins, and events.</p>
+                    </div>
+                </div>
+
+        <div class="row g-4 mb-5">
+            <div class="col-md-3">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h6 class="text-muted">Total Committees</h6>
+                        <h2 class="mb-0" id="statComm">-</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h6 class="text-muted">Total Admins</h6>
+                        <h2 class="mb-0" id="statAdmins">-</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h6 class="text-muted">Total Events</h6>
+                        <h2 class="mb-0" id="statEvents">-</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-dark text-white h-100">
+                    <div class="card-body">
+                        <h6 class="text-white-50">Global Action</h6>
+                        <a href="/superadmin/admins.html" class="btn btn-light mt-2 btn-sm">Manage Admins</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        Recent Global Events
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Title</th>
+                                    <th>Committee</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="eventsTableBody">
+                                <tr><td colspan="4" class="text-center py-4 text-muted">Loading platform data...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+            </div> <!-- End col-md-10 -->
+        </div> <!-- End row -->
+    </div> <!-- End container-fluid -->
+
+    
+            </div>
+        </main>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await Auth.requireAuth(['super_admin']);
+            if (!user) return;
+            
+            document.getElementById('userName').textContent = user.name;
+
+            try {
+                const [committees, admins, events] = await Promise.all([
+                    ApiClient.get('/committees'),
+                    ApiClient.get('/admins'),
+                    ApiClient.get('/events')
+                ]);
+
+                document.getElementById('statComm').textContent = committees.length;
+                document.getElementById('statAdmins').textContent = admins.length;
+                document.getElementById('statEvents').textContent = events.length;
+
+                const tbody = document.getElementById('eventsTableBody');
+                if (events.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-muted">No events on the platform yet.</td></tr>';
+                } else {
+                    tbody.innerHTML = '';
+                    events.slice(0, 10).forEach(ev => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td class="align-middle fw-medium">${ev.title}</td>
+                            <td class="align-middle"><span class="badge badge-published">${ev.committee_code}</span></td>
+                            <td class="align-middle text-muted">${formatDate((ev.start_date || ev.event_date))}</td>
+                            <td class="align-middle">${getStatusBadge(ev.status)}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+            } catch (err) {
+                console.error(err);
+                document.getElementById('eventsTableBody').innerHTML = '<tr><td colspan="4" class="text-center py-4 text-danger">Failed to load platform data.</td></tr>';
+            }
+        });
+    </script>
+</body>
+</html>

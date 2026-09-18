@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Events - Admin - CampusHub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+    
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="app-sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <a href="#" class="sidebar-brand">CampusHub Admin</a>
+            </div>
+            <nav class="sidebar-nav">
+
+                <a href="/admin/dashboard.html" class="sidebar-link">Dashboard</a>
+                <a href="/admin/events.html" class="sidebar-link active">Events</a>
+                <a href="/admin/registrations.html" class="sidebar-link">Registrations</a>
+                <a href="/admin/attendance.html" class="sidebar-link">Attendance</a>
+                <a href="/admin/certificates.html" class="sidebar-link">Certificates</a>
+                <a href="/admin/announcements.html" class="sidebar-link">Announcements</a>
+                <a href="/admin/gallery.html" class="sidebar-link">Gallery</a>
+                <a href="/admin/feedback.html" class="sidebar-link">Feedback</a>
+                <a href="/admin/analytics.html" class="sidebar-link">Analytics</a>
+
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="app-main">
+            <!-- Topbar -->
+            <header class="app-topbar">
+                <div class="d-flex align-items-center">
+                    <button class="mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('show')">☰</button>
+                    <h1 class="topbar-title">Manage Events | Campus Hub</h1>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-muted fw-medium" id="userName">User</span>
+                    <button class="btn btn-outline-danger btn-sm" data-action="logout">Log Out</button>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="app-content">
+<div class="container py-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2>Manage Events</h2>
+                <p class="text-muted mb-0">Create and update your committee's events.</p>
+            </div>
+            <button class="btn btn-primary" onclick="openEventModal()">+ Create Event</button>
+        </div>
+
+        <div class="card d-none d-md-block">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Title</th>
+                            <th>Date & Time</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="eventsTableBody">
+                        <tr><td colspan="5" class="text-center py-4 text-muted">Loading events...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Mobile stacked cards view -->
+        <div class="d-md-none row g-3" id="eventsMobileCards">
+        </div>
+    </div>
+
+    <!-- Event Modal (Create / Edit) -->
+    <div class="modal fade" id="eventModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="eventModalLabel">Create Event</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="eventForm">
+                        <input type="hidden" id="eventId">
+                        <div class="row g-3">
+                            <div class="col-md-12">
+                                <label class="form-label text-muted">Title</label>
+                                <input type="text" class="form-control" id="evTitle" required>
+                            </div>
+                            <div class="col-md-6" id="committeeCodeContainer" style="display: none;">
+                                <label class="form-label text-muted">Committee</label>
+                                <select class="form-select" id="evCommitteeCode">
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted">Event Type</label>
+                                <select class="form-select" id="evType" required>
+                                    <option value="workshop">Workshop</option>
+                                    <option value="seminar">Seminar</option>
+                                    <option value="competition">Competition</option>
+                                    <option value="hackathon">Hackathon</option>
+                                    <option value="cultural">Cultural</option>
+                                    <option value="sports">Sports</option>
+                                    <option value="webinar">Webinar</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted">Status</label>
+                                <select class="form-select" id="evStatus" required>
+                                    <option value="draft">Draft</option>
+                                    <option value="published">Published</option>
+                                    <option value="completed">Completed</option>
+                                    <option value="cancelled">Cancelled</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted">Start Date</label>
+                                <input type="date" class="form-control" id="evStartDate" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted">End Date</label>
+                                <input type="date" class="form-control" id="evEndDate" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted">Start Time</label>
+                                <input type="time" class="form-control" id="evStartTime" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted">End Time</label>
+                                <input type="time" class="form-control" id="evEndTime" required>
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label text-muted">Venue</label>
+                                <input type="text" class="form-control" id="evVenue" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted">Poster Image (Optional)</label>
+                                <input type="file" class="form-control" id="evPosterFile" accept="image/jpeg, image/png, image/webp">
+                                <input type="hidden" id="evPosterExistingUrl">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted">Official Website URL (Optional)</label>
+                                <input type="url" class="form-control" id="evWebsite">
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label text-muted">Description</label>
+                                <textarea class="form-control" id="evDesc" rows="3" required></textarea>
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label text-muted">Additional Information / Requirements (Optional)</label>
+                                <textarea class="form-control" id="evAdditionalInfo" rows="2"></textarea>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-check mt-4">
+                                    <input class="form-check-input" type="checkbox" id="evRegReq" checked>
+                                    <label class="form-check-label text-muted">Registration Required</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label text-muted">Reg. Deadline (Optional)</label>
+                                <input type="date" class="form-control" id="evRegDead">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label text-muted">Max Participants (Optional)</label>
+                                <input type="number" class="form-control" id="evMaxPart" min="1">
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" onclick="saveEvent()" id="saveEventBtn">Save Event</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Need bootstrap JS for modal -->
+    
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        let currentUser = null;
+        let myEvents = [];
+        let eventModal = null;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            currentUser = await Auth.requireAuth(['committee_admin', 'super_admin']);
+            if (!currentUser) return;
+            
+            document.getElementById('userName').textContent = currentUser.name;
+            eventModal = new bootstrap.Modal(document.getElementById('eventModal'));
+            
+            if (currentUser.role === 'super_admin') {
+                document.getElementById('committeeCodeContainer').style.display = 'block';
+                const committees = await ApiClient.get('/committees');
+                const sel = document.getElementById('evCommitteeCode');
+                committees.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.code;
+                    opt.textContent = `${c.name} (${c.code})`;
+                    sel.appendChild(opt);
+                });
+            }
+            
+            await loadEvents();
+        });
+
+        async function loadEvents() {
+            try {
+                const events = await ApiClient.get('/events');
+                if (currentUser.role === 'super_admin') {
+                    myEvents = events;
+                } else {
+                    myEvents = events.filter(e => e.committee_id === currentUser.committee_id);
+                }
+                
+                renderDesktopTable();
+                renderMobileCards();
+            } catch (err) {
+                const msg = '<tr><td colspan="5" class="text-center py-4 text-danger">Failed to load events.</td></tr>';
+                document.getElementById('eventsTableBody').innerHTML = msg;
+                document.getElementById('eventsMobileCards').innerHTML = '<div class="col-12 text-danger">Failed to load events.</div>';
+            }
+        }
+
+        function formatEventDates(ev) {
+            const sd = formatDate(ev.start_date || ev.event_date);
+            const ed = formatDate(ev.end_date || ev.event_date);
+            return sd === ed ? sd : `${sd} - ${ed}`;
+        }
+
+        function renderDesktopTable() {
+            const tbody = document.getElementById('eventsTableBody');
+            if (myEvents.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">No events found. Create one!</td></tr>';
+                return;
+            }
+            tbody.innerHTML = '';
+            myEvents.forEach(ev => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="align-middle fw-medium">${ev.title}</td>
+                    <td class="align-middle text-muted">${formatEventDates(ev)} <br> <small>${formatTime12h(ev.start_time)} - ${formatTime12h(ev.end_time)}</small></td>
+                    <td class="align-middle">${ev.event_type.toUpperCase()}</td>
+                    <td class="align-middle">${getStatusBadge(ev.status)}</td>
+                    <td class="align-middle">
+                        <button class="btn btn-sm btn-outline-secondary me-1" onclick="openEventModal('${ev.id}')">Edit</button>
+                        ${ev.status !== 'cancelled' ? `<button class="btn btn-sm btn-outline-danger" onclick="cancelEvent('${ev.id}')">Cancel</button>` : ''}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderMobileCards() {
+            const container = document.getElementById('eventsMobileCards');
+            if (myEvents.length === 0) {
+                container.innerHTML = '<div class="col-12 text-center text-muted py-4">No events found. Create one!</div>';
+                return;
+            }
+            container.innerHTML = '';
+            myEvents.forEach(ev => {
+                const div = document.createElement('div');
+                div.className = 'col-12';
+                div.innerHTML = `
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-2">
+                                <h6 class="mb-0">${ev.title}</h6>
+                                ${getStatusBadge(ev.status)}
+                            </div>
+                            <p class="text-muted small mb-3">${formatEventDates(ev)} • ${formatTime12h(ev.start_time)} - ${formatTime12h(ev.end_time)}</p>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-sm btn-outline-secondary flex-grow-1" onclick="openEventModal('${ev.id}')">Edit</button>
+                                ${ev.status !== 'cancelled' ? `<button class="btn btn-sm btn-outline-danger flex-grow-1" onclick="cancelEvent('${ev.id}')">Cancel</button>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function openEventModal(eventId = null) {
+            document.getElementById('eventForm').reset();
+            const title = document.getElementById('eventModalLabel');
+            document.getElementById('evPosterFile').value = '';
+            document.getElementById('evPosterExistingUrl').value = '';
+            
+            if (eventId) {
+                title.textContent = 'Edit Event';
+                const ev = myEvents.find(e => e.id === eventId);
+                document.getElementById('eventId').value = ev.id;
+                document.getElementById('evTitle').value = ev.title;
+                document.getElementById('evType').value = ev.event_type;
+                document.getElementById('evStatus').value = ev.status;
+                document.getElementById('evStartDate').value = ev.start_date || ev.event_date;
+                document.getElementById('evEndDate').value = ev.end_date || ev.event_date;
+                document.getElementById('evStartTime').value = ev.start_time;
+                document.getElementById('evEndTime').value = ev.end_time;
+                document.getElementById('evVenue').value = ev.venue;
+                document.getElementById('evPosterExistingUrl').value = ev.poster_url || '';
+                document.getElementById('evWebsite').value = ev.website_url || '';
+                document.getElementById('evDesc').value = ev.description;
+                document.getElementById('evAdditionalInfo').value = ev.additional_info || '';
+                document.getElementById('evRegReq').checked = ev.registration_required;
+                document.getElementById('evRegDead').value = ev.registration_deadline ? ev.registration_deadline.split('T')[0] : '';
+                document.getElementById('evMaxPart').value = ev.max_participants || '';
+            } else {
+                title.textContent = 'Create Event';
+                document.getElementById('eventId').value = '';
+                document.getElementById('evStatus').value = 'draft';
+                document.getElementById('evRegReq').checked = true;
+            }
+            
+            eventModal.show();
+        }
+
+        async function saveEvent() {
+            const form = document.getElementById('eventForm');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+            
+            const btn = document.getElementById('saveEventBtn');
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+            
+            try {
+                let posterUrl = document.getElementById('evPosterExistingUrl').value;
+                const posterFile = document.getElementById('evPosterFile').files[0];
+                
+                if (posterFile) {
+                    const fd = new FormData();
+                    fd.append('file', posterFile);
+                    try {
+                        const uploadData = await ApiClient.upload('/events/upload-poster', fd);
+                        posterUrl = uploadData.poster_url;
+                    } catch (e) {
+                        throw new Error(e.message || 'Failed to upload poster');
+                    }
+                }
+
+                const id = document.getElementById('eventId').value;
+                let codeToUse = '';
+                if (currentUser.role === 'super_admin') {
+                    codeToUse = document.getElementById('evCommitteeCode').value;
+                } else {
+                    const committees = await ApiClient.get('/committees');
+                    const myComm = committees.find(c => c.id === currentUser.committee_id);
+                    codeToUse = myComm ? myComm.code : '';
+                }
+
+                const payload = {
+                    title: document.getElementById('evTitle').value,
+                    description: document.getElementById('evDesc').value,
+                    committee_code: codeToUse,
+                    event_type: document.getElementById('evType').value,
+                    start_date: document.getElementById('evStartDate').value,
+                    end_date: document.getElementById('evEndDate').value,
+                    start_time: document.getElementById('evStartTime').value,
+                    end_time: document.getElementById('evEndTime').value,
+                    venue: document.getElementById('evVenue').value,
+                    status: document.getElementById('evStatus').value,
+                    website_url: document.getElementById('evWebsite').value || null,
+                    additional_info: document.getElementById('evAdditionalInfo').value || null,
+                    registration_required: document.getElementById('evRegReq').checked,
+                    poster_url: posterUrl || null
+                };
+                
+                const deadline = document.getElementById('evRegDead').value;
+                if (deadline) payload.registration_deadline = deadline + 'T00:00:00Z'; // naive
+                
+                const maxPart = document.getElementById('evMaxPart').value;
+                if (maxPart) payload.max_participants = parseInt(maxPart);
+
+                if (id) {
+                    await ApiClient.put(`/events/${id}`, payload);
+                } else {
+                    await ApiClient.post('/events', payload);
+                }
+                eventModal.hide();
+                await loadEvents();
+                showToast(id ? 'Event updated' : 'Event created');
+            } catch (err) {
+                alert(err.message || 'Failed to save event');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save Event';
+            }
+        }
+
+        async function cancelEvent(id) {
+            if (!confirm("Are you sure you want to cancel this event? This will stop new registrations.")) return;
+            
+            try {
+                await ApiClient.delete(`/events/${id}`);
+                await loadEvents();
+                showToast('Event cancelled');
+            } catch(err) {
+                alert(err.message || 'Failed to cancel event');
+            }
+        }
+    </script>
+</body>
+</html>

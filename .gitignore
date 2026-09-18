@@ -1,0 +1,56 @@
+# ==============================================
+# CampusHub — .gitignore
+# ==============================================
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+
+# ---- Virtual environments ----
+.venv/
+venv/
+env/
+ENV/
+
+# ---- Environment / secrets ----
+.env
+.env.*
+!.env.example
+
+# ---- Pytest ----
+.pytest_cache/
+.cache/
+*.cache
+
+# ---- Build / dist artifacts ----
+dist/
+build/
+*.egg-info/
+
+# ---- Generated static files (local disk storage) ----
+backend/static/certs/
+backend/static/gallery/
+
+# ---- OS files ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- IDE files ----
+.idea/
+.vscode/
+*.suo
+*.user
+
+# ---- Dev/migration scripts (not for production) ----
+refactor.py
+refactor_landing.py
+strip_sidebar.py
+check_links.py
+backend/debug_creation.py
+
+# ---- Node (if tooling is ever added) ----
+node_modules/
+

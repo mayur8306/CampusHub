@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Attendance - Admin - CampusHub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+    
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="app-sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <a href="#" class="sidebar-brand">CampusHub Admin</a>
+            </div>
+            <nav class="sidebar-nav">
+
+                <a href="/admin/dashboard.html" class="sidebar-link">Dashboard</a>
+                <a href="/admin/events.html" class="sidebar-link">Events</a>
+                <a href="/admin/registrations.html" class="sidebar-link">Registrations</a>
+                <a href="/admin/attendance.html" class="sidebar-link active">Attendance</a>
+                <a href="/admin/certificates.html" class="sidebar-link">Certificates</a>
+                <a href="/admin/announcements.html" class="sidebar-link">Announcements</a>
+                <a href="/admin/gallery.html" class="sidebar-link">Gallery</a>
+                <a href="/admin/feedback.html" class="sidebar-link">Feedback</a>
+                <a href="/admin/analytics.html" class="sidebar-link">Analytics</a>
+
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="app-main">
+            <!-- Topbar -->
+            <header class="app-topbar">
+                <div class="d-flex align-items-center">
+                    <button class="mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('show')">☰</button>
+                    <h1 class="topbar-title">QR Attendance</h1>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-muted fw-medium" id="userName">User</span>
+                    <button class="btn btn-outline-danger btn-sm" data-action="logout">Log Out</button>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="app-content">
+<div class="container-fluid py-4">
+
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h2>QR Attendance</h2>
+                        <p class="text-muted mb-0">Scan student QR passes to mark attendance.</p>
+                    </div>
+                    <div class="col-md-6 mt-3 mt-md-0">
+                        <select id="eventSelect" class="form-select form-select-lg shadow-sm">
+                            <option value="">Select an Event...</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="attendanceWorkspace" class="d-none">
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-3">
+                            <div class="card stat-card bg-primary text-white h-100">
+                                <div class="stat-value text-white" id="statTotal">-</div>
+                                <div class="stat-label text-white-50">Registrations</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card stat-card bg-success text-white h-100">
+                                <div class="stat-value text-white" id="statAttended">-</div>
+                                <div class="stat-label text-white-50">Attended</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card stat-card h-100">
+                                <div class="stat-value" id="statPending">-</div>
+                                <div class="stat-label">Pending</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card stat-card h-100">
+                                <div class="stat-value" id="statPercent">-</div>
+                                <div class="stat-label">Attendance %</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    QR Scanner
+                                    <button class="btn btn-sm btn-outline-primary" id="toggleScannerBtn">Start Camera</button>
+                                </div>
+                                <div class="card-body p-0 d-flex justify-content-center bg-light" style="min-height: 300px; position: relative;">
+                                    <div id="reader" style="width: 100%; border: none;"></div>
+                                    <div id="scannerPlaceholder" class="position-absolute top-50 start-50 translate-middle text-muted text-center">
+                                        Camera is off. <br> Click Start Camera to begin scanning.
+                                    </div>
+                                </div>
+                                <div class="card-footer bg-white">
+                                    <div class="input-group">
+                                        <input type="text" id="manualQrInput" class="form-control" placeholder="Or enter token manually...">
+                                        <button class="btn btn-outline-secondary" id="manualQrBtn" onclick="submitManualQr()">Submit</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-header">Recent Scans</div>
+                                <div class="card-body p-0">
+                                    <ul class="list-group list-group-flush" id="recentScansList">
+                                        <li class="list-group-item text-center text-muted py-4">No scans yet.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Html5Qrcode -->
+    
+            </div>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        let currentUser = null;
+        let html5QrCode = null;
+        let isScanning = false;
+        let selectedEventId = null;
+        let isProcessing = false;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            currentUser = await Auth.requireAuth(['committee_admin', 'super_admin']);
+            if (!currentUser) return;
+            document.getElementById('userName').textContent = currentUser.name;
+            
+            await loadEvents();
+            
+            // Check URL for scan query param
+            const params = new URLSearchParams(window.location.search);
+            const scanEv = params.get('scan');
+            if (scanEv) {
+                const sel = document.getElementById('eventSelect');
+                sel.value = scanEv;
+                sel.dispatchEvent(new Event('change'));
+            }
+        });
+
+        document.getElementById('eventSelect').addEventListener('change', (e) => {
+            selectedEventId = e.target.value;
+            if (selectedEventId) {
+                document.getElementById('attendanceWorkspace').classList.remove('d-none');
+                refreshStats();
+            } else {
+                document.getElementById('attendanceWorkspace').classList.add('d-none');
+                stopScanner();
+            }
+        });
+
+        document.getElementById('toggleScannerBtn').addEventListener('click', () => {
+            if (isScanning) {
+                stopScanner();
+            } else {
+                startScanner();
+            }
+        });
+
+        function submitManualQr() {
+            const token = document.getElementById('manualQrInput').value.trim();
+            if (token) {
+                onScanSuccess(token, null);
+                document.getElementById('manualQrInput').value = '';
+            }
+        }
+
+        async function loadEvents() {
+            try {
+                const events = await ApiClient.get('/events');
+                let myEvents = [];
+                if (currentUser.role === 'super_admin') {
+                    myEvents = events.filter(e => e.status === 'published');
+                } else {
+                    myEvents = events.filter(e => e.committee_id === currentUser.committee_id && e.status === 'published');
+                }
+                
+                const select = document.getElementById('eventSelect');
+                myEvents.forEach(e => {
+                    const opt = document.createElement('option');
+                    opt.value = e.id;
+                    opt.textContent = `${e.title} (${formatDate((e.start_date || e.event_date))})`;
+                    select.appendChild(opt);
+                });
+            } catch (err) {
+                showToast('Failed to load events', 'error');
+            }
+        }
+
+        async function refreshStats() {
+            if (!selectedEventId) return;
+            try {
+                const summary = await ApiClient.get(`/events/${selectedEventId}/attendance/summary`);
+                document.getElementById('statTotal').textContent = summary.total_registrations;
+                document.getElementById('statAttended').textContent = summary.total_attended;
+                document.getElementById('statPending').textContent = summary.total_not_attended;
+                document.getElementById('statPercent').textContent = summary.attendance_percentage + '%';
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function startScanner() {
+            if (!selectedEventId) {
+                showToast('Please select an event first', 'error');
+                return;
+            }
+            
+            document.getElementById('scannerPlaceholder').classList.add('d-none');
+            const btn = document.getElementById('toggleScannerBtn');
+            btn.textContent = 'Stop Camera';
+            btn.classList.replace('btn-outline-primary', 'btn-outline-danger');
+            
+            html5QrCode = new Html5Qrcode("reader");
+            const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+            
+            html5QrCode.start({ facingMode: "environment" }, config, onScanSuccess, onScanFailure)
+                .then(() => { isScanning = true; })
+                .catch(err => {
+                    showToast('Camera access denied or unavailable', 'error');
+                    stopScanner();
+                });
+        }
+
+        function stopScanner() {
+            if (html5QrCode && isScanning) {
+                html5QrCode.stop().then(() => {
+                    html5QrCode.clear();
+                    isScanning = false;
+                    document.getElementById('scannerPlaceholder').classList.remove('d-none');
+                    const btn = document.getElementById('toggleScannerBtn');
+                    btn.textContent = 'Start Camera';
+                    btn.classList.replace('btn-outline-danger', 'btn-outline-primary');
+                }).catch(err => console.log("Failed to stop scanner", err));
+            }
+        }
+
+        async function onScanSuccess(decodedText, decodedResult) {
+            // Prevent multiple concurrent requests
+            if (isProcessing) return;
+            isProcessing = true;
+            
+            try {
+                const res = await ApiClient.post(`/events/${selectedEventId}/attendance/scan`, { qr_token: decodedText });
+                
+                // Show rich success card at the top of recent scans
+                const list = document.getElementById('recentScansList');
+                if (list.firstElementChild && list.firstElementChild.textContent.includes('No scans')) {
+                    list.innerHTML = '';
+                }
+                
+                const li = document.createElement('li');
+                li.className = 'list-group-item py-3 shadow-sm border-success mb-2 rounded';
+                li.style.borderLeft = '4px solid #198754';
+                li.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 class="mb-0 fw-bold text-success"><i class="bi bi-check-circle-fill me-1"></i> Attendance Verified</h5>
+                        <span class="badge bg-success">Present</span>
+                    </div>
+                    <div class="mb-1"><strong>Name:</strong> ${res.student_name}</div>
+                    <div class="mb-1"><strong>Admission No.:</strong> ${res.student_prn || '-'}</div>
+                    <div class="mb-1"><strong>Division:</strong> ${res.student_division || '-'} | <strong>Year:</strong> ${res.student_year || '-'}</div>
+                    <div class="text-muted small mt-2"><strong>Event:</strong> ${res.event_title}</div>
+                `;
+                
+                list.insertBefore(li, list.firstChild);
+                
+                // Keep only last 5 scans
+                if (list.children.length > 5) {
+                    list.removeChild(list.lastChild);
+                }
+
+                refreshStats();
+                showToast(`${res.student_name} marked present`, 'success');
+                
+                // Temporarily pause scanning
+                setTimeout(() => { isProcessing = false; }, 2000);
+            } catch (err) {
+                // If 409, it means already attended
+                if (err.status === 409) {
+                    showToast('Already marked attended', 'warning');
+                    addRecentScan('Existing Record', 'Student already attended', 'warning', 'Already Attended');
+                } else {
+                    showToast(err.message || 'Invalid QR or unregistered', 'error');
+                    addRecentScan('Scan Rejected', err.message || 'Invalid QR or unregistered', 'danger', 'Rejected');
+                }
+                setTimeout(() => { isProcessing = false; }, 2000);
+            }
+        }
+
+        function onScanFailure(error) {
+            // Quiet failure, scanner is just looking
+        }
+
+        function addRecentScan(name, email, color, statusText) {
+            const list = document.getElementById('recentScansList');
+            // Remove empty state if present
+            if (list.firstElementChild && list.firstElementChild.textContent.includes('No scans')) {
+                list.innerHTML = '';
+            }
+            
+            const li = document.createElement('li');
+            li.className = 'list-group-item d-flex justify-content-between align-items-center py-3';
+            li.innerHTML = `
+                <div>
+                    <div class="fw-medium">${name}</div>
+                    <div class="small text-muted">${email}</div>
+                </div>
+                <span class="badge bg-${color}">${statusText}</span>
+            `;
+            
+            list.insertBefore(li, list.firstChild);
+            
+            // Keep only last 5 scans
+            if (list.children.length > 5) {
+                list.removeChild(list.lastChild);
+            }
+        }
+    </script>
+</body>
+</html>

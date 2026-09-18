@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusHub - College Management SaaS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+    
+    <nav class="landing-nav sticky-top shadow-sm">
+        <div class="container d-flex justify-content-between align-items-center">
+            <a class="navbar-brand" href="/index.html">CampusHub</a>
+            <div class="d-flex gap-3">
+                <a href="/events.html" class="btn btn-link text-decoration-none text-secondary fw-medium">Events</a>
+                <a href="/login.html" class="btn btn-outline-primary fw-medium" id="navLogin">Login</a>
+                <a href="/signup.html" class="btn btn-primary fw-medium" id="navSignup">Sign Up</a>
+                <a href="/student/dashboard.html" class="btn btn-primary fw-medium d-none" id="navDash">Dashboard</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="hero-section">
+        <div class="container py-5">
+            <div class="row justify-content-center">
+                <div class="col-lg-8 text-center">
+                    <h1 class="display-4 fw-bold mb-4 text-white">Your Campus Life, Managed.</h1>
+                    <p class="lead mb-5 text-light opacity-75" style="font-size: 1.25rem;">
+                        Discover events, register for workshops, track your attendance, and download certificates seamlessly from one modern platform.
+                    </p>
+                    <div class="d-flex justify-content-center gap-3">
+                        <a href="/signup.html" class="btn btn-primary btn-lg px-5" id="heroCta">Get Started</a>
+                        <a href="/events.html" class="btn btn-outline-light btn-lg px-5">Explore Events</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container py-5 mt-5">
+        <div class="row text-center mb-5">
+            <div class="col-12">
+                <h2 class="fw-bold mb-3">Why CampusHub?</h2>
+                <p class="text-muted">Built for students and committee admins.</p>
+            </div>
+        </div>
+        <div class="row g-4 mt-4">
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm text-center p-4">
+                    <div class="card-body">
+                        <div class="mb-4" style="font-size: 3rem;">🎫</div>
+                        <h5 class="fw-bold mb-3">Event Discovery</h5>
+                        <p class="text-muted small">Never miss a workshop or hackathon. Find and register for events hosted by all major campus committees.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm text-center p-4">
+                    <div class="card-body">
+                        <div class="mb-4" style="font-size: 3rem;">📱</div>
+                        <h5 class="fw-bold mb-3">QR Attendance</h5>
+                        <p class="text-muted small">Instantly verify your attendance using your unique QR entry pass. Say goodbye to paper sheets.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm text-center p-4">
+                    <div class="card-body">
+                        <div class="mb-4" style="font-size: 3rem;">🎓</div>
+                        <h5 class="fw-bold mb-3">Digital Certificates</h5>
+                        <p class="text-muted small">Automatically receive and download authenticated certificates for events you attend and provide feedback for.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // A token that is present but expired/corrupt must not show the logged-in state.
+            if (Auth.isAuthenticated() && !Auth.hasValidSession()) {
+                Auth.removeToken();
+            }
+
+            if (Auth.hasValidSession()) {
+                document.getElementById('navLogin').classList.add('d-none');
+                document.getElementById('navSignup').classList.add('d-none');
+                
+                let dashboardUrl = '/student/dashboard.html';
+                const payload = Auth.getTokenPayload();
+                if (payload) {
+                    if (payload.role === 'committee_admin') {
+                        dashboardUrl = '/admin/dashboard.html';
+                    } else if (payload.role === 'super_admin') {
+                        dashboardUrl = '/superadmin/dashboard.html';
+                    }
+                }
+                
+                document.getElementById('navDash').href = dashboardUrl;
+                document.getElementById('navDash').classList.remove('d-none');
+                
+                const heroCta = document.getElementById('heroCta');
+                if (heroCta) {
+                    heroCta.href = dashboardUrl;
+                    heroCta.textContent = 'Go to Dashboard';
+                }
+            }
+        });
+    </script>
+</body>
+</html>

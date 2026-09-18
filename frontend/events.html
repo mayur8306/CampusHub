@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Events - CampusHub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+    
+    <nav class="landing-nav sticky-top shadow-sm">
+        <div class="container d-flex justify-content-between align-items-center">
+            <a class="navbar-brand" href="/index.html">CampusHub</a>
+            <div class="d-flex gap-3">
+                <a href="/events.html" class="btn btn-link text-decoration-none text-secondary fw-medium">Events</a>
+                <a href="/login.html" class="btn btn-outline-primary fw-medium" id="navLogin">Login</a>
+                <a href="/signup.html" class="btn btn-primary fw-medium" id="navSignup">Sign Up</a>
+                <a href="/student/dashboard.html" class="btn btn-primary fw-medium d-none" id="navDash">Dashboard</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-5">
+        <div class="row mb-5 align-items-center">
+            <div class="col-md-5 mb-3 mb-md-0">
+                <h2 class="fw-bold mb-1">Discover Events</h2>
+                <p class="text-muted mb-0">Find the latest workshops, hackathons, and activities.</p>
+            </div>
+            <div class="col-md-7">
+                <div class="d-flex flex-wrap gap-3 justify-content-md-end">
+                    <input type="text" id="filterSearch" class="form-control w-auto flex-grow-1" placeholder="Search events..." style="max-width: 300px;">
+                    <select id="filterCommittee" class="form-select w-auto">
+                        <option value="">All Committees</option>
+                    </select>
+                    <select id="filterType" class="form-select w-auto">
+                        <option value="">All Types</option>
+                        <option value="workshop">Workshop</option>
+                        <option value="seminar">Seminar</option>
+                        <option value="competition">Competition</option>
+                        <option value="hackathon">Hackathon</option>
+                        <option value="webinar">Webinar</option>
+                        <option value="cultural">Cultural</option>
+                        <option value="sports">Sports</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row g-4" id="eventsContainer">
+            <div class="col-12 empty-state" id="eventsLoading">
+                <div class="spinner-border text-primary" role="status"></div>
+                <div class="mt-2">Loading events...</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        let allEvents = [];
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (Auth.isAuthenticated()) {
+                document.getElementById('navLogin').classList.add('d-none');
+                document.getElementById('navSignup').classList.add('d-none');
+                
+                // Get role to navigate to correct dashboard
+                try {
+                    const tokenParts = Auth.getToken().split('.');
+                    if (tokenParts.length === 3) {
+                        const payload = JSON.parse(atob(tokenParts[1]));
+                        if (payload.role === 'student') {
+                            window.location.replace('/student/events.html');
+                            return;
+                        } else if (payload.role === 'committee_admin') {
+                            document.getElementById('navDash').href = '/admin/dashboard.html';
+                        } else if (payload.role === 'super_admin') {
+                            document.getElementById('navDash').href = '/superadmin/dashboard.html';
+                        }
+                    }
+                } catch(e) {}
+                
+                document.getElementById('navDash').classList.remove('d-none');
+            }
+
+            // Populate committee dropdown dynamically
+            try {
+                const committees = await ApiClient.get('/committees');
+                const sel = document.getElementById('filterCommittee');
+                sel.innerHTML = '<option value="">All Committees</option>';
+                committees.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.code;
+                    opt.textContent = c.name + ` (${c.code})`;
+                    sel.appendChild(opt);
+                });
+            } catch (err) {
+                console.error("Failed to load committees:", err);
+            }
+
+            document.getElementById('filterSearch').addEventListener('input', renderEvents);
+            document.getElementById('filterCommittee').addEventListener('change', fetchEvents);
+            document.getElementById('filterType').addEventListener('change', fetchEvents);
+
+            await fetchEvents();
+        });
+
+        async function fetchEvents() {
+            const container = document.getElementById('eventsContainer');
+            container.innerHTML = '<div class="col-12 empty-state"><div class="spinner-border text-primary" role="status"></div><div class="mt-2">Loading events...</div></div>';
+            
+            const comm = document.getElementById('filterCommittee').value;
+            const type = document.getElementById('filterType').value;
+            
+            let query = [];
+            if (comm) query.push(`committee_code=${comm}`);
+            if (type) query.push(`event_type=${type}`);
+            const qs = query.length > 0 ? '?' + query.join('&') : '';
+
+            try {
+                // Returns only published events for non-admins natively
+                allEvents = await ApiClient.get('/events' + qs);
+                renderEvents();
+            } catch (err) {
+                container.innerHTML = '<div class="col-12 empty-state text-danger">Failed to load events.</div>';
+            }
+        }
+
+        function renderEvents() {
+            const container = document.getElementById('eventsContainer');
+            const search = document.getElementById('filterSearch').value.toLowerCase();
+            
+            const filtered = allEvents.filter(ev => ev.title.toLowerCase().includes(search) || (ev.description && ev.description.toLowerCase().includes(search)));
+            
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="col-12 empty-state">No events found matching your criteria.</div>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            filtered.forEach(ev => {
+                const col = document.createElement('div');
+                col.className = 'col-md-6 col-lg-4 d-flex';
+                
+                const typeText = ev.event_type ? ev.event_type.charAt(0).toUpperCase() + ev.event_type.slice(1) : 'Event';
+                
+                col.innerHTML = `
+                    <div class="card card-hover w-100 d-flex flex-column border-0 shadow-sm">
+                        ${ev.poster_url 
+                            ? `<img src="${getImageUrl(ev.poster_url)}" class="card-img-top" alt="Poster" style="height: 180px; object-fit: cover; border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg);">` 
+                            : `<div class="event-img-placeholder">${ev.title.substring(0,2).toUpperCase()}</div>`
+                        }
+                        <div class="card-body d-flex flex-column" style="padding: 1.5rem;">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <span class="badge badge-published">${ev.committee_code || 'Global'}</span>
+                                <span class="badge ${ev.status === 'completed' ? 'badge-secondary' : 'badge-primary'}">${ev.status.toUpperCase()}</span>
+                            </div>
+                            <h5 class="card-title fw-bold mb-2">${ev.title}</h5>
+                            <div class="text-muted small mb-3">
+                                <div class="mb-1">📅 ${formatDate((ev.start_date || ev.event_date))} at ${ev.start_time}</div>
+                                <div>📍 ${ev.venue || 'TBD'}</div>
+                                <div>🏷️ ${typeText}</div>
+                            </div>
+                            <p class="card-text text-secondary small mb-4 flex-grow-1" style="line-height: 1.5;">
+                                ${ev.description ? ev.description.substring(0, 100) : ''}${ev.description && ev.description.length > 100 ? '...' : ''}
+                            </p>
+                            <a href="/event-details.html?id=${ev.id}" class="btn btn-outline-primary w-100">View Details</a>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(col);
+            });
+        }
+    </script>
+</body>
+</html>

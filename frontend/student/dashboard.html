@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - CampusHub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+    
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="app-sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <a href="#" class="sidebar-brand">CampusHub Student</a>
+            </div>
+            <nav class="sidebar-nav">
+
+                <a href="/student/dashboard.html" class="sidebar-link active">Dashboard</a>
+                <a href="/student/events.html" class="sidebar-link">Events</a>
+                <a href="/student/registrations.html" class="sidebar-link">My Registrations</a>
+                <a href="/student/certificates.html" class="sidebar-link">Certificates</a>
+                <a href="/student/gallery.html" class="sidebar-link">Gallery</a>
+                <a href="/student/profile.html" class="sidebar-link">Profile</a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="app-main">
+            <!-- Topbar -->
+            <header class="app-topbar">
+                <div class="d-flex align-items-center">
+                    <button class="mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('show')">☰</button>
+                    <h1 class="topbar-title">Student Dashboard</h1>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-muted fw-medium" id="userName">User</span>
+                    <button class="btn btn-outline-danger btn-sm" data-action="logout">Log Out</button>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="app-content">
+<div class="container py-5">
+        <div class="row mb-5 align-items-center">
+            <div class="col-md-8">
+                <h2 class="fw-bold" id="welcomeMsg">Welcome back!</h2>
+                <p class="text-muted">Manage your event registrations and explore new opportunities.</p>
+            </div>
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                <a href="/student/events.html" class="btn btn-primary">Browse All Events</a>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-5">
+            <div class="col-md-3">
+                <div class="card stat-card h-100">
+                    <div class="stat-value" id="statReg">0</div>
+                    <div class="stat-label">Registered Events</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card h-100">
+                    <div class="stat-value" id="statUpcoming">0</div>
+                    <div class="stat-label">Upcoming Events</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card h-100">
+                    <div class="stat-value" id="statAttended">0</div>
+                    <div class="stat-label">Attended Events</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card h-100">
+                    <div class="stat-value" id="statCerts">0</div>
+                    <div class="stat-label">Certificates</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-5">
+            <div class="col-12 mb-5">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h4 class="mb-0 fw-bold">Upcoming Events You Might Like</h4>
+                </div>
+                <div class="row g-4" id="availableEvents">
+                    <div class="col-12 empty-state">
+                        <div class="spinner-border text-primary" role="status"></div>
+                        <div class="mt-2">Loading upcoming events...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 mb-4" id="myRegistrationsSection">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h4 class="mb-0 fw-bold">My Registrations</h4>
+                    <a href="/student/registrations.html" class="btn btn-outline-primary btn-sm">View All</a>
+                </div>
+                <div class="row g-4" id="myRegistrations">
+                    <div class="col-12 empty-state">
+                        <div class="spinner-border text-primary" role="status"></div>
+                        <div class="mt-2">Loading registrations...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 mb-5" id="announcementsSection">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h4 class="mb-0 fw-bold">Announcements</h4>
+                </div>
+                <div class="row g-3" id="announcementsContainer">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR Pass Modal -->
+    <div class="modal fade" id="qrModal" tabindex="-1">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header border-0 pb-0 text-center d-block position-relative">
+                    <button type="button" class="btn-close position-absolute top-0 end-0 m-3" data-bs-dismiss="modal"></button>
+                    <h5 class="modal-title fw-bold">QR Entry Pass</h5>
+                </div>
+                <div class="modal-body text-center pb-4">
+                    <div class="bg-white p-3 d-inline-block rounded shadow-sm mb-3" id="qrCodeContainer"></div>
+                    <h5 class="fw-bold mb-1" id="qrEventTitle">Event Title</h5>
+                    <p class="text-dark fw-bold small mb-0" id="qrStudentName">Student Name</p>
+                    <p class="text-muted small mb-1" id="qrStudentDetails">Admission No.: - | Div: - | Year: -</p>
+                    <p class="text-muted small mb-0" id="qrDate">Date</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Announcement Modal -->
+    <div class="modal fade" id="announcementModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold" id="annModalTitle"></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body pt-2">
+                    <div class="d-flex gap-2 mb-3">
+                        <span class="badge badge-published" id="annModalCommittee"></span>
+                        <span class="badge bg-secondary" id="annModalPriority"></span>
+                    </div>
+                    <p class="text-muted small mb-3" id="annModalDate"></p>
+                    <div id="annModalContent" class="fs-6" style="white-space: pre-wrap;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Feedback Modal -->
+    <div class="modal fade" id="feedbackModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <form id="feedbackForm" onsubmit="handleFeedbackSubmit(event)">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Event Feedback</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="fbEventId">
+                        <input type="hidden" id="fbId">
+                        
+                        <div class="mb-3 text-center">
+                            <label class="form-label fw-bold d-block">Rating</label>
+                            <div class="fs-2 text-warning" style="cursor: pointer;" id="starRating">
+                                <span data-val="1">☆</span><span data-val="2">☆</span><span data-val="3">☆</span><span data-val="4">☆</span><span data-val="5">☆</span>
+                            </div>
+                            <input type="hidden" id="fbRating" value="0" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Comment (Optional)</label>
+                            <textarea class="form-control" id="fbComment" rows="3" maxlength="500" placeholder="Share your experience..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 bg-light">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="fbSubmitBtn">Submit</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        window.allMyRegs = [];
+        window.allEvents = [];
+        window.currentUser = null;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            window.currentUser = await Auth.requireAuth(['student']);
+            if (!window.currentUser) return;
+            
+            document.getElementById('userName').textContent = window.currentUser.name;
+            document.getElementById('welcomeMsg').textContent = `Good morning, ${window.currentUser.name.split(' ')[0]}!`;
+            await loadDashboardData();
+        });
+
+        // Instant refresh when returning via browser back-forward cache or navigating back
+        window.addEventListener('pageshow', async (event) => {
+            if (window.currentUser) {
+                await loadDashboardData();
+            }
+        });
+
+        // Instant refresh when tab becomes visible again
+        document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState === 'visible' && window.currentUser) {
+                await loadDashboardData();
+            }
+        });
+
+        // Instant refresh when a registration occurs in another tab/window
+        window.addEventListener('storage', async (e) => {
+            if (e.key === 'campushub_registration_updated' && window.currentUser) {
+                await loadDashboardData();
+            }
+        });
+
+        async function loadDashboardData() {
+            try {
+                const [registrations, events, announcements, feedback, certs] = await Promise.all([
+                    ApiClient.get('/registrations'),
+                    ApiClient.get('/events'),
+                    ApiClient.get('/announcements'),
+                    ApiClient.get('/feedback'),
+                    ApiClient.get('/certificates')
+                ]);
+
+                window.allMyRegs = registrations;
+                window.allEvents = events;
+                window.allAnnouncements = announcements;
+                window.allFeedback = feedback;
+                
+                // Set Stats
+                const activeRegs = registrations.filter(r => r.status === 'registered');
+                document.getElementById('statReg').textContent = activeRegs.length;
+                document.getElementById('statUpcoming').textContent = events.filter(e => e.status === 'published').length;
+                document.getElementById('statAttended').textContent = activeRegs.filter(r => r.attended).length;
+                document.getElementById('statCerts').textContent = certs.length;
+
+                // Render Announcements
+                const annContainer = document.getElementById('announcementsContainer');
+                if (announcements.length === 0) {
+                    annContainer.innerHTML = '<div class="col-12"><div class="empty-state">No recent announcements.</div></div>';
+                } else {
+                    annContainer.innerHTML = '';
+                    announcements.slice(0, 5).forEach(ann => {
+                        const col = document.createElement('div');
+                        col.className = 'col-md-6 col-lg-4';
+                        
+                        let priorityBadge = '';
+                        if(ann.priority === 'urgent') priorityBadge = '<span class="badge bg-danger">Urgent</span>';
+                        else if(ann.priority === 'important') priorityBadge = '<span class="badge bg-warning text-dark">Important</span>';
+                        
+                        let shortContent = ann.content.length > 80 ? ann.content.substring(0, 80) + '...' : ann.content;
+
+                        col.innerHTML = `
+                            <div class="card h-100 card-hover border-0 shadow-sm" onclick="showAnnouncement('${ann.id}')" style="cursor: pointer;">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <span class="badge ${ann.committee_id ? 'badge-published' : 'bg-dark'}">${ann.committee_name || 'Global'}</span>
+                                        ${priorityBadge}
+                                    </div>
+                                    <h6 class="fw-bold mb-2">${ann.title}</h6>
+                                    <p class="text-muted small mb-2">${shortContent}</p>
+                                    <small class="text-muted">${formatDate(ann.published_at || ann.created_at)}</small>
+                                </div>
+                            </div>
+                        `;
+                        annContainer.appendChild(col);
+                    });
+                }
+
+                // Render Registrations
+                const regContainer = document.getElementById('myRegistrations');
+                // Include both registered and cancelled, but mainly active ones
+                
+                if (registrations.length === 0) {
+                    regContainer.innerHTML = '<div class="col-12"><div class="empty-state">You have no registrations yet.</div></div>';
+                } else {
+                    regContainer.innerHTML = '';
+                    registrations.forEach(reg => {
+                        const col = document.createElement('div');
+                        col.className = 'col-md-6 col-lg-4';
+                        
+                        let actionsHtml = `<a href="/event-details.html?id=${reg.event_id}" class="btn btn-sm btn-outline-secondary w-100 mb-2">View Event</a>`;
+                        
+                        if (reg.status === 'registered') {
+                            if (reg.attended) {
+                                const fb = feedback.find(f => f.event_id === reg.event_id);
+                                const cert = certs.find(c => c.event_id === reg.event_id);
+                                
+                                let certHtml = '';
+                                if (cert) {
+                                    // Preview uses the backend static URL, while the download goes
+                                    // through the authenticated API so the JWT is actually sent.
+                                    certHtml = `
+                                        <a href="${getImageUrl(cert.file_path)}" target="_blank" class="btn btn-sm btn-outline-success w-100 mb-2">View Certificate</a>
+                                        <button class="btn btn-sm btn-success w-100 mb-2" onclick="downloadCert('${cert.id}')">Download Certificate</button>
+                                    `;
+                                } else {
+                                    certHtml = `<div class="mb-2 text-center text-muted small">Certificate Pending</div>`;
+                                }
+
+                                if (fb) {
+                                    actionsHtml = `
+                                        <div class="mb-2 text-center text-warning fw-bold">${'★'.repeat(fb.rating)}${'☆'.repeat(5-fb.rating)}</div>
+                                        ${certHtml}
+                                        <button class="btn btn-sm btn-outline-primary w-100 mb-2" onclick="openFeedbackModal('${reg.event_id}')">Edit Feedback</button>
+                                        <button class="btn btn-sm btn-primary w-100" onclick="showQrPass('${reg.id}')">View Pass</button>
+                                    `;
+                                } else {
+                                    actionsHtml = `
+                                        ${certHtml}
+                                        <button class="btn btn-sm btn-success w-100 mb-2" onclick="openFeedbackModal('${reg.event_id}')">Give Feedback</button>
+                                        <button class="btn btn-sm btn-primary w-100" onclick="showQrPass('${reg.id}')">View Pass</button>
+                                    `;
+                                }
+                            } else {
+                                actionsHtml = `
+                                    <div class="d-flex gap-2">
+                                        <button class="btn btn-sm btn-primary flex-grow-1" onclick="showQrPass('${reg.id}')">View Pass</button>
+                                        <button class="btn btn-sm btn-outline-danger flex-grow-1" onclick="cancelReg('${reg.id}')">Cancel</button>
+                                    </div>
+                                `;
+                            }
+                        } else if (reg.status === 'cancelled') {
+                            actionsHtml = `<a href="/event-details.html?id=${reg.event_id}" class="btn btn-sm btn-outline-primary w-100">Re-register</a>`;
+                        }
+
+                        col.innerHTML = `
+                            <div class="card h-100 card-hover border-0 shadow-sm w-100 d-flex flex-column">
+                                ${reg.poster_url 
+                                    ? `<img src="${getImageUrl(reg.poster_url)}" class="card-img-top" alt="Poster" style="height: 150px; object-fit: cover; border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg);">` 
+                                    : ``
+                                }
+                                <div class="card-body d-flex flex-column p-4">
+                                    <div class="d-flex justify-content-between align-items-start mb-3">
+                                        <span class="badge badge-published">${reg.committee_code || 'Unknown'}</span>
+                                        ${getStatusBadge(reg.status)}
+                                    </div>
+                                    <h5 class="fw-bold mb-1 mt-1 text-dark">${reg.event_title || 'Unknown Event'}</h5>
+                                    <p class="text-muted small mb-4 flex-grow-1">
+                                        <span class="me-2">📅 ${reg.start_date ? (reg.start_date === reg.end_date ? formatDate(reg.start_date) : formatDate(reg.start_date) + ' - ' + formatDate(reg.end_date)) : ''}</span>
+                                        <br><span class="me-2">🕒 ${formatTime12h(reg.start_time)} - ${formatTime12h(reg.end_time)}</span>
+                                        <br><span>📍 ${reg.venue || 'TBD'}</span>
+                                    </p>
+                                    <div class="mt-auto">
+                                        ${actionsHtml}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        regContainer.appendChild(col);
+                    });
+                }
+
+                // Render Available Events
+                const eventsContainer = document.getElementById('availableEvents');
+                const activeRegEventIds = registrations.filter(r => r.status === 'registered').map(r => r.event_id);
+                const available = events.filter(e => !activeRegEventIds.includes(e.id) && e.status === 'published').slice(0, 3);
+                
+                if (available.length === 0) {
+                    eventsContainer.innerHTML = '<div class="col-12"><div class="empty-state">No new events available right now.</div></div>';
+                } else {
+                    eventsContainer.innerHTML = '';
+                    available.forEach(ev => {
+                        const col = document.createElement('div');
+                        col.className = 'col-md-6 col-lg-4 d-flex';
+                        const typeText = ev.event_type ? ev.event_type.charAt(0).toUpperCase() + ev.event_type.slice(1) : 'Event';
+                        
+                        col.innerHTML = `
+                            <div class="card card-hover w-100 d-flex flex-column border-0 shadow-sm">
+                                ${ev.poster_url 
+                                    ? `<img src="${getImageUrl(ev.poster_url)}" class="card-img-top" alt="Poster" style="height: 150px; object-fit: cover; border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg);">` 
+                                    : `<div class="event-img-placeholder" style="height: 150px; font-size: 1.5rem;">${ev.title.substring(0,2).toUpperCase()}</div>`
+                                }
+                                <div class="card-body d-flex flex-column p-4 border border-top-0 rounded-bottom" style="${ev.poster_url ? 'border-top-left-radius: 0; border-top-right-radius: 0;' : ''}">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <span class="badge badge-published">${ev.committee_code || 'Global'}</span>
+                                        <small class="text-muted text-end ms-2">${ev.start_date ? (ev.start_date === ev.end_date ? formatDate(ev.start_date) : formatDate(ev.start_date) + ' - ' + formatDate(ev.end_date)) : formatDate(ev.event_date)}</small>
+                                    </div>
+                                    <h5 class="card-title fw-bold mt-2 mb-1">${ev.title}</h5>
+                                    <p class="text-primary small mb-3 fw-medium">${typeText} • ${ev.venue}</p>
+                                    <p class="card-text text-muted small flex-grow-1">${ev.description ? ev.description.substring(0, 60) + '...' : ''}</p>
+                                    <a href="/event-details.html?id=${ev.id}" class="btn btn-outline-primary w-100 mt-3">View Details</a>
+                                </div>
+                            </div>
+                        `;
+                        eventsContainer.appendChild(col);
+                    });
+                }
+            } catch (error) {
+                console.error("Dashboard error:", error);
+                showToast(error.message || 'Error loading dashboard data', 'error');
+                // Never leave the page stuck on a loading spinner.
+                const setLoadError = (id, message) => {
+                    const el = document.getElementById(id);
+                    if (el && el.querySelector('.spinner-border')) {
+                        el.innerHTML = `<div class="col-12"><div class="alert alert-danger border-0 shadow-sm mb-0">${message}</div></div>`;
+                    }
+                };
+                setLoadError('myRegistrations', 'Failed to load your registrations. Please refresh the page.');
+                setLoadError('availableEvents', 'Failed to load upcoming events. Please refresh the page.');
+                const annFallback = document.getElementById('announcementsContainer');
+                if (annFallback && !annFallback.innerHTML.trim()) {
+                    annFallback.innerHTML = '<div class="col-12"><div class="empty-state">Announcements are unavailable right now.</div></div>';
+                }
+            }
+        }
+
+        async function cancelReg(regId) {
+            if(!confirm("Are you sure you want to cancel this registration?")) return;
+            try {
+                await ApiClient.patch(`/registrations/${regId}/cancel`, {});
+                await loadDashboardData();
+                showToast('Registration cancelled');
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+async function downloadCert(id) {
+            try {
+                // The download endpoint is JWT protected, so it must be fetched with the
+                // Authorization header instead of a plain anchor href.
+                const response = await fetch(`${API_BASE_URL}/certificates/${id}/download`, {
+                    headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+                });
+                if (!response.ok) throw new Error('Certificate download failed');
+                const blob = await response.blob();
+                const blobUrl = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = blobUrl;
+                a.download = `CampusHub_Certificate_${id}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(blobUrl);
+                showToast('Certificate downloaded');
+            } catch (e) {
+                showToast(e.message || 'Error downloading certificate', 'danger');
+            }
+        }
+
+        
+        let qrModal = null;
+        function showQrPass(regId) {
+            const reg = window.allMyRegs.find(r => r.id === regId);
+            if (!reg) return;
+            
+            if (!qrModal) {
+                qrModal = new bootstrap.Modal(document.getElementById('qrModal'));
+            }
+            
+            document.getElementById('qrEventTitle').textContent = reg.event_title || 'Unknown Event';
+            document.getElementById('qrStudentName').textContent = window.currentUser.name;
+            // Always show the identifying fields so the pass is verifiable even when a
+            // student has not filled in their admission details yet.
+            document.getElementById('qrStudentDetails').textContent =
+                `Admission No.: ${window.currentUser.prn || '-'} | Div: ${window.currentUser.division || '-'} | Year: ${window.currentUser.year || '-'}`;
+            document.getElementById('qrDate').textContent = reg.start_date ? (reg.start_date === reg.end_date ? formatDate(reg.start_date) : formatDate(reg.start_date) + ' - ' + formatDate(reg.end_date)) : '';
+            
+            const qrContainer = document.getElementById('qrCodeContainer');
+            qrContainer.innerHTML = '';
+            new QRCode(qrContainer, {
+                text: reg.qr_token,
+                width: 200,
+                height: 200,
+                colorDark : "#0f172a",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+            
+            qrModal.show();
+        }
+
+        let annModal = null;
+        function showAnnouncement(id) {
+            const ann = window.allAnnouncements.find(a => a.id === id);
+            if (!ann) return;
+            
+            if (!annModal) {
+                annModal = new bootstrap.Modal(document.getElementById('announcementModal'));
+            }
+            
+            document.getElementById('annModalTitle').textContent = ann.title;
+            document.getElementById('annModalCommittee').textContent = ann.committee_name || 'Global';
+            document.getElementById('annModalCommittee').className = ann.committee_id ? 'badge badge-published' : 'badge bg-dark';
+            
+            let pBadge = document.getElementById('annModalPriority');
+            pBadge.style.display = 'none';
+            if (ann.priority === 'urgent') {
+                pBadge.className = 'badge bg-danger';
+                pBadge.textContent = 'Urgent';
+                pBadge.style.display = 'inline-block';
+            } else if (ann.priority === 'important') {
+                pBadge.className = 'badge bg-warning text-dark';
+                pBadge.textContent = 'Important';
+                pBadge.style.display = 'inline-block';
+            }
+            
+            document.getElementById('annModalDate').textContent = formatDate(ann.published_at || ann.created_at);
+            document.getElementById('annModalContent').textContent = ann.content; // textContent for security (prevents XSS)
+            
+            annModal.show();
+        }
+
+        // Feedback Logic
+        let fbModal = null;
+
+        document.getElementById('starRating').addEventListener('click', function(e) {
+            if (e.target.tagName === 'SPAN') {
+                const val = parseInt(e.target.getAttribute('data-val'));
+                document.getElementById('fbRating').value = val;
+                updateStars(val);
+            }
+        });
+
+        function updateStars(val) {
+            const spans = document.getElementById('starRating').querySelectorAll('span');
+            spans.forEach((span, index) => {
+                if (index < val) {
+                    span.textContent = '★';
+                } else {
+                    span.textContent = '☆';
+                }
+            });
+        }
+
+        function openFeedbackModal(eventId) {
+            if (!fbModal) {
+                fbModal = new bootstrap.Modal(document.getElementById('feedbackModal'));
+            }
+            
+            const existing = window.allFeedback.find(f => f.event_id === eventId);
+            document.getElementById('fbEventId').value = eventId;
+            
+            if (existing) {
+                document.getElementById('fbId').value = existing.id;
+                document.getElementById('fbRating').value = existing.rating;
+                document.getElementById('fbComment').value = existing.comment || '';
+                updateStars(existing.rating);
+            } else {
+                document.getElementById('fbId').value = '';
+                document.getElementById('fbRating').value = 0;
+                document.getElementById('fbComment').value = '';
+                updateStars(0);
+            }
+            
+            fbModal.show();
+        }
+
+        async function handleFeedbackSubmit(e) {
+            e.preventDefault();
+            const rating = parseInt(document.getElementById('fbRating').value);
+            if (rating < 1 || rating > 5) {
+                showToast('Please select a rating from 1 to 5 stars', 'warning');
+                return;
+            }
+            
+            const btn = document.getElementById('fbSubmitBtn');
+            btn.disabled = true;
+            btn.textContent = 'Submitting...';
+            
+            const fbId = document.getElementById('fbId').value;
+            const eventId = document.getElementById('fbEventId').value;
+            const comment = document.getElementById('fbComment').value;
+            
+            const payload = { rating, comment };
+            
+            try {
+                if (fbId) {
+                    await ApiClient.put(`/feedback/${fbId}`, payload);
+                    showToast('Feedback updated successfully!');
+                } else {
+                    await ApiClient.post(`/events/${eventId}/feedback`, payload);
+                    showToast('Feedback submitted successfully!');
+                }
+                fbModal.hide();
+                await loadDashboardData();
+            } catch (err) {
+                showToast(err.message, 'danger');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Submit';
+            }
+        }
+    </script>
+</body>
+</html>

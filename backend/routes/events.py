@@ -262,7 +262,10 @@ async def delete_event(event_id: str, current_user: UserResponse = Depends(requi
 
 
 POSTER_DIR = os.path.join(os.path.dirname(__file__), '..', 'static', 'posters')
-os.makedirs(POSTER_DIR, exist_ok=True)
+try:
+    os.makedirs(POSTER_DIR, exist_ok=True)
+except OSError:
+    pass
 
 @router.post('/upload-poster')
 async def upload_poster(file: UploadFile = File(...), current_user: UserResponse = Depends(require_committee_admin)):

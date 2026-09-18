@@ -12,7 +12,10 @@ import uuid
 router = APIRouter(tags=["gallery"])
 
 GALLERY_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static", "gallery")
-os.makedirs(GALLERY_DIR, exist_ok=True)
+try:
+    os.makedirs(GALLERY_DIR, exist_ok=True)
+except OSError:
+    pass
 
 try:
     db.gallery.create_index("event_id")

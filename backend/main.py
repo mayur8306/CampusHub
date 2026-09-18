@@ -54,9 +54,12 @@ app.add_middleware(
 )
 
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
-os.makedirs(os.path.join(STATIC_DIR, "certs"), exist_ok=True)
-os.makedirs(os.path.join(STATIC_DIR, "posters"), exist_ok=True)
-os.makedirs(os.path.join(STATIC_DIR, "gallery"), exist_ok=True)
+try:
+    os.makedirs(os.path.join(STATIC_DIR, "certs"), exist_ok=True)
+    os.makedirs(os.path.join(STATIC_DIR, "posters"), exist_ok=True)
+    os.makedirs(os.path.join(STATIC_DIR, "gallery"), exist_ok=True)
+except OSError:
+    pass
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 app.include_router(auth_router)

@@ -12,7 +12,7 @@ const API_BASE_URL = (typeof window !== 'undefined' && window.CAMPUSHUB_API_URL)
     (typeof localStorage !== 'undefined' && localStorage.getItem('campushub_api_url')) ||
     (isLocalhost
         ? 'http://127.0.0.1:8080/api'
-        : 'https://campushub-api.onrender.com/api');
+        : '/api');
 
 class ApiClient {
     static baseUrl = API_BASE_URL;

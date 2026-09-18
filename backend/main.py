@@ -22,50 +22,10 @@ from routes.gallery import router as gallery_router
 from routes.feedback import router as feedback_router
 from routes.analytics import router as analytics_router
 
-from contextlib import asynccontextmanager
-import logging
-
-logger = logging.getLogger(__name__)
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Create MongoDB indexes on startup
-    try:
-        # registrations
-        db.registrations.create_index([("event_id", 1), ("student_id", 1)], unique=True)
-        
-        # feedback
-        db.feedback.create_index([("event_id", 1), ("student_id", 1)], unique=True)
-        db.feedback.create_index("event_id")
-        db.feedback.create_index("student_id")
-        db.feedback.create_index("created_at")
-        
-        # announcements
-        db.announcements.create_index("status")
-        db.announcements.create_index("committee_id")
-        db.announcements.create_index("created_at")
-        
-        # gallery
-        db.gallery.create_index("event_id")
-        db.gallery.create_index("committee_id")
-        db.gallery.create_index("status")
-        
-        # certificates
-        db.certificates.create_index("certificate_number", unique=True)
-        db.certificates.create_index([("event_id", 1), ("student_id", 1)], unique=True)
-        
-        logger.info("MongoDB indexes created successfully.")
-    except Exception as e:
-        logger.error(f"Failed to create MongoDB indexes on startup: {e}")
-        
-    yield
-    # No shutdown logic needed yet
-
 app = FastAPI(
     title="CampusHub API",
     description="College Committee & Event Management Platform",
-    version="1.0.0",
-    lifespan=lifespan
+    version="1.0.0"
 )
 
 # Configure CORS origins: combine local development defaults with CORS_ORIGINS from environment
@@ -114,14 +74,6 @@ app.include_router(gallery_router)
 app.include_router(feedback_router)
 app.include_router(analytics_router)
 
-@app.get("/")
-def root():
-    return {
-        "message": "Welcome to CampusHub API",
-        "status": "running"
-    }
-
-
 @app.get("/test-db")
 def test_db():
     client.admin.command("ping")
@@ -130,3 +82,7 @@ def test_db():
         "message": "MongoDB connected successfully!",
         "database": db.name
     }
+
+# Serve frontend at root AFTER all API routes
+FRONTEND_DIR = os.path.join(os.path.dirname(backend_dir), "frontend")
+app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")

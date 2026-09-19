@@ -149,7 +149,7 @@
         document.addEventListener('DOMContentLoaded', async () => {
             currentUser = await Auth.requireAuth(['committee_admin', 'super_admin']);
             if (!currentUser) return;
-            document.getElementById('userName').textContent = currentUser.name;
+            if(typeof updateUserIdentity !== 'undefined') { updateUserIdentity(currentUser); } else { document.getElementById('userName').textContent = currentUser.name; }
             
             formModal = new bootstrap.Modal(document.getElementById('annFormModal'));
             

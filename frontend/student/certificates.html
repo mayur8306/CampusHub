@@ -67,7 +67,7 @@
         document.addEventListener('DOMContentLoaded', async () => {
             const user = await Auth.requireAuth(['student']);
             if (!user) return;
-            document.getElementById('userName').textContent = user.name;
+            if(typeof updateUserIdentity !== 'undefined') { updateUserIdentity(user); } else { document.getElementById('userName').textContent = user.name; }
             
             try {
                 const certs = await ApiClient.get('/certificates');

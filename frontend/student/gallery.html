@@ -119,7 +119,7 @@
         document.addEventListener('DOMContentLoaded', async () => {
             currentUser = await Auth.requireAuth(['student']);
             if (!currentUser) return;
-            document.getElementById('userName').textContent = currentUser.name;
+            if(typeof updateUserIdentity !== 'undefined') { updateUserIdentity(currentUser); } else { document.getElementById('userName').textContent = currentUser.name; }
             
             lightbox = new bootstrap.Modal(document.getElementById('lightboxModal'));
             await loadData();

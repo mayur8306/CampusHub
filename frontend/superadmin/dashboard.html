@@ -133,7 +133,7 @@
             const user = await Auth.requireAuth(['super_admin']);
             if (!user) return;
             
-            document.getElementById('userName').textContent = user.name;
+            if(typeof updateUserIdentity !== 'undefined') { updateUserIdentity(user); } else { document.getElementById('userName').textContent = user.name; }
 
             try {
                 const [committees, admins, events] = await Promise.all([

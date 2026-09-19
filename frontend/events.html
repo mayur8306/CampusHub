@@ -126,7 +126,7 @@
                 allEvents = await ApiClient.get('/events' + qs);
                 renderEvents();
             } catch (err) {
-                container.innerHTML = '<div class="col-12 empty-state text-danger">Failed to load events.</div>';
+                container.innerHTML = '<div class="col-12 empty-state text-danger">Network or server error: ' + (err.message || 'Failed to load events.') + '</div>';
             }
         }
 
@@ -136,6 +136,11 @@
             
             const filtered = allEvents.filter(ev => ev.title.toLowerCase().includes(search) || (ev.description && ev.description.toLowerCase().includes(search)));
             
+            if (allEvents.length === 0) {
+                container.innerHTML = '<div class="col-12 empty-state">No events available yet. Check back soon!</div>';
+                return;
+            }
+
             if (filtered.length === 0) {
                 container.innerHTML = '<div class="col-12 empty-state">No events found matching your criteria.</div>';
                 return;

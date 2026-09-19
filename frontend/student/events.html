@@ -89,7 +89,7 @@
             // Require student auth
             const user = await Auth.requireAuth(['student']);
             if (!user) return;
-            document.getElementById('userName').textContent = user.name;
+            if(typeof updateUserIdentity !== 'undefined') { updateUserIdentity(user); } else { document.getElementById('userName').textContent = user.name; }
 
             // Populate committee dropdown dynamically
             try {
@@ -150,6 +150,11 @@
                 return title.includes(search) || description.includes(search);
             });
             
+            if (allEvents.length === 0) {
+                container.innerHTML = '<div class="col-12 empty-state">No events available yet. Check back soon!</div>';
+                return;
+            }
+
             if (filtered.length === 0) {
                 container.innerHTML = '<div class="col-12 empty-state">No events found matching your criteria.</div>';
                 return;

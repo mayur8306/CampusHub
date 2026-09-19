@@ -110,3 +110,25 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
+
+async function updateUserIdentity(user) {
+    const el = document.getElementById('userName');
+    if (!el) return;
+    if (user.role === 'super_admin') {
+        el.textContent = 'Super Admin';
+    } else if (user.role === 'committee_admin') {
+        try {
+            const committees = await ApiClient.get('/committees');
+            const myCommittee = committees.find(c => c.id === user.committee_id);
+            if (myCommittee) {
+                el.textContent = myCommittee.name + ' Admin';
+            } else {
+                el.textContent = 'Committee Admin';
+            }
+        } catch(e) {
+            el.textContent = 'Committee Admin';
+        }
+    } else {
+        el.textContent = user.name;
+    }
+}

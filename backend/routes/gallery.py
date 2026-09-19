@@ -73,9 +73,29 @@ async def upload_photo(
     safe_filename = f"{uuid.uuid4().hex}.{ext}"
     file_path = os.path.join(GALLERY_DIR, safe_filename)
     
-    with open(file_path, "wb") as f:
-        f.write(file.file.read())
+    file_bytes = file.file.read()
+    try:
+        import cloudinary
+        import cloudinary.uploader
         
+        cloud_name = os.getenv("CLOUDINARY_CLOUD_NAME")
+        api_key = os.getenv("CLOUDINARY_API_KEY")
+        api_secret = os.getenv("CLOUDINARY_API_SECRET")
+        
+        if not cloud_name or not api_key or not api_secret:
+            raise Exception("Cloudinary credentials not configured")
+            
+        cloudinary.config(cloud_name=cloud_name, api_key=api_key, api_secret=api_secret)
+        upload_result = cloudinary.uploader.upload(file_bytes, folder="campushub/gallery")
+        final_url = upload_result.get('secure_url')
+    except Exception as e:
+        try:
+            with open(file_path, "wb") as f:
+                f.write(file_bytes)
+            final_url = f"/static/gallery/{safe_filename}"
+        except OSError:
+            raise HTTPException(status_code=500, detail="Cloudinary not configured and local filesystem is read-only")
+            
     committee = db.committees.find_one({"_id": ObjectId(event["committee_id"])})
     committee_name = committee["name"] if committee else "Unknown"
         
@@ -87,7 +107,7 @@ async def upload_photo(
         "uploaded_by": current_user.id,
         "uploaded_by_name": current_user.name,
         "filename": safe_filename,
-        "file_path": f"/static/gallery/{safe_filename}",
+        "file_path": final_url,
         "caption": caption,
         "uploaded_at": now,
         "status": "active"

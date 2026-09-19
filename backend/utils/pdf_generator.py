@@ -23,8 +23,12 @@ def generate_certificate_pdf(
     filename = f"{certificate_number}.pdf"
     filepath = os.path.join(CERT_DIR, filename)
     
+    # Use BytesIO if on Vercel to avoid disk write, but reportlab can write to BytesIO
+    import io
+    pdf_buffer = io.BytesIO()
+    
     # Create the PDF in Landscape A4
-    c = canvas.Canvas(filepath, pagesize=landscape(A4))
+    c = canvas.Canvas(pdf_buffer, pagesize=landscape(A4))
     width, height = landscape(A4)
 
     # Draw Border
@@ -87,6 +91,27 @@ def generate_certificate_pdf(
     c.drawCentredString(width - 2.0 * inch, 1.1 * inch, "Authorized Signatory")
     
     c.save()
+    pdf_bytes = pdf_buffer.getvalue()
     
-    return f"/static/certs/{filename}"
+    try:
+        import cloudinary
+        import cloudinary.uploader
+        
+        cloud_name = os.getenv("CLOUDINARY_CLOUD_NAME")
+        api_key = os.getenv("CLOUDINARY_API_KEY")
+        api_secret = os.getenv("CLOUDINARY_API_SECRET")
+        
+        if cloud_name and api_key and api_secret:
+            cloudinary.config(cloud_name=cloud_name, api_key=api_key, api_secret=api_secret)
+            upload_result = cloudinary.uploader.upload(pdf_bytes, folder="campushub/certs", resource_type="raw", public_id=certificate_number)
+            return upload_result.get('secure_url')
+    except Exception:
+        pass
+        
+    try:
+        with open(filepath, 'wb') as f:
+            f.write(pdf_bytes)
+        return f"/static/certs/{filename}"
+    except OSError:
+        raise RuntimeError("Cloudinary not configured and local filesystem is read-only. Cannot generate certificates.")
 

@@ -146,6 +146,7 @@
                                 <label class="form-label text-muted">Poster Image (Optional)</label>
                                 <input type="file" class="form-control" id="evPosterFile" accept="image/jpeg, image/png, image/webp">
                                 <input type="hidden" id="evPosterExistingUrl">
+                                <button type="button" class="btn btn-sm btn-outline-danger mt-2 d-none" id="btnRemovePoster" onclick="removePoster()">Remove Current Poster</button>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label text-muted">Official Website URL (Optional)</label>
@@ -204,7 +205,13 @@
             if (!currentUser) return;
             
             if(typeof updateUserIdentity !== 'undefined') { updateUserIdentity(currentUser); } else { document.getElementById('userName').textContent = currentUser.name; }
-            eventModal = new bootstrap.Modal(document.getElementById('eventModal'));
+            
+            try {
+                eventModal = new bootstrap.Modal(document.getElementById('eventModal'));
+            } catch (e) {
+                console.error("Bootstrap failed to initialize. CDN might be blocked.", e);
+                showToast("Failed to load UI components. Please check your connection or refresh the page.", "error");
+            }
             
             if (currentUser.role === 'super_admin') {
                 document.getElementById('committeeCodeContainer').style.display = 'block';
@@ -342,7 +349,11 @@
                 document.getElementById('evRegReq').checked = true;
             }
             
-            eventModal.show();
+            if (eventModal) {
+                eventModal.show();
+            } else {
+                alert("Cannot open modal: UI components failed to load.");
+            }
         }
 
         

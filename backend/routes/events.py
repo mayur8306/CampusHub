@@ -261,9 +261,6 @@ async def delete_event(event_id: str, current_user: UserResponse = Depends(requi
 
 
 
-POSTER_DIR = os.path.join(os.path.dirname(__file__), '..', 'static', 'posters')
-try:
-    os.makedirs(POSTER_DIR, exist_ok=True)
 except OSError:
     pass
 
@@ -286,4 +283,4 @@ async def upload_poster(file: UploadFile = File(...), current_user: UserResponse
         file_id = upload_file(content, filename=file.filename, content_type=file.content_type)
         return {'poster_url': f'/api/files/{file_id}'}
     except Exception as e:
-        raise HTTPException(status_code=500, detail="Failed to upload file to GridFS")
+        raise HTTPException(status_code=500, detail=f"Failed to upload file to GridFS: {str(e)}")

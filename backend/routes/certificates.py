@@ -103,6 +103,17 @@ async def generate_certificate(event_id: str, data: CertificateGenerateRequest, 
     if not reg.get("attended"):
         raise HTTPException(status_code=400, detail="Student must have attended the event")
         
+    # Ensure event is completed
+    end_date_str = event.get("end_date") or event.get("event_date")
+    end_time_str = event.get("end_time") or "23:59"
+    try:
+        event_end = datetime.strptime(f"{end_date_str} {end_time_str}", "%Y-%m-%d %H:%M")
+        if event_end > datetime.now():
+            raise HTTPException(status_code=400, detail="Certificates will be available after the event is completed and attendance is verified.")
+    except ValueError:
+        pass
+
+        
     existing = db.certificates.find_one({"event_id": event_id, "student_id": data.student_id})
     if existing:
         raise HTTPException(status_code=409, detail="Certificate already exists for this student and event")

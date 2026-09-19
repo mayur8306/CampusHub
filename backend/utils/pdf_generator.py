@@ -7,8 +7,6 @@ from datetime import datetime
 
 # Make sure directory exists
 CERT_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static", "certs")
-try:
-    os.makedirs(CERT_DIR, exist_ok=True)
 except OSError:
     pass
 

@@ -11,9 +11,6 @@ import uuid
 
 router = APIRouter(tags=["gallery"])
 
-GALLERY_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static", "gallery")
-try:
-    os.makedirs(GALLERY_DIR, exist_ok=True)
 except OSError:
     pass
 

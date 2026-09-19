@@ -93,25 +93,10 @@ def generate_certificate_pdf(
     c.save()
     pdf_bytes = pdf_buffer.getvalue()
     
+    from services.file_storage import upload_file
     try:
-        import cloudinary
-        import cloudinary.uploader
-        
-        cloud_name = os.getenv("CLOUDINARY_CLOUD_NAME")
-        api_key = os.getenv("CLOUDINARY_API_KEY")
-        api_secret = os.getenv("CLOUDINARY_API_SECRET")
-        
-        if cloud_name and api_key and api_secret:
-            cloudinary.config(cloud_name=cloud_name, api_key=api_key, api_secret=api_secret)
-            upload_result = cloudinary.uploader.upload(pdf_bytes, folder="campushub/certs", resource_type="raw", public_id=certificate_number)
-            return upload_result.get('secure_url')
-    except Exception:
-        pass
-        
-    try:
-        with open(filepath, 'wb') as f:
-            f.write(pdf_bytes)
-        return f"/static/certs/{filename}"
-    except OSError:
-        raise RuntimeError("Cloudinary not configured and local filesystem is read-only. Cannot generate certificates.")
+        file_id = upload_file(pdf_bytes, filename=filename, content_type="application/pdf")
+        return f"/api/files/{file_id}"
+    except Exception as e:
+        raise RuntimeError(f"Failed to save certificate to GridFS: {str(e)}")
 

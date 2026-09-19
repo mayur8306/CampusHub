@@ -23,7 +23,7 @@
 - **Backend**: Python 3, FastAPI, Pydantic, PyJWT (Argon2 Hashing).
 - **Database**: MongoDB (via PyMongo).
 - **PDF Generation**: ReportLab.
-- **Assets**: Extensible Storage abstraction (Ready for S3/Cloudinary).
+- **Assets**: Extensible Storage abstraction (Ready for S3/GridFS).
 
 ## 4. Folder Structure
 ```text

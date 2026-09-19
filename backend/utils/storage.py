@@ -2,13 +2,11 @@ import os
 import shutil
 from typing import Optional
 
-# Cloudinary/S3 stub (for future deployment)
-# import cloudinary
-# import cloudinary.uploader
+# GridFS/S3 stub (for future deployment)
 
 class StorageManager:
     """
-    Abstracts file storage so it can be swapped for Cloudinary/S3 in production.
+    Abstracts file storage so it can be swapped for GridFS/S3 in production.
     Currently uses local disk (backend/static/) for development.
     """
     

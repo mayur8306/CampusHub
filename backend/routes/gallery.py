@@ -74,27 +74,12 @@ async def upload_photo(
     file_path = os.path.join(GALLERY_DIR, safe_filename)
     
     file_bytes = file.file.read()
+    from services.file_storage import upload_file
     try:
-        import cloudinary
-        import cloudinary.uploader
-        
-        cloud_name = os.getenv("CLOUDINARY_CLOUD_NAME")
-        api_key = os.getenv("CLOUDINARY_API_KEY")
-        api_secret = os.getenv("CLOUDINARY_API_SECRET")
-        
-        if not cloud_name or not api_key or not api_secret:
-            raise Exception("Cloudinary credentials not configured")
-            
-        cloudinary.config(cloud_name=cloud_name, api_key=api_key, api_secret=api_secret)
-        upload_result = cloudinary.uploader.upload(file_bytes, folder="campushub/gallery")
-        final_url = upload_result.get('secure_url')
+        file_id = upload_file(file_bytes, filename=file.filename, content_type=file.content_type)
+        final_url = f"/api/files/{file_id}"
     except Exception as e:
-        try:
-            with open(file_path, "wb") as f:
-                f.write(file_bytes)
-            final_url = f"/static/gallery/{safe_filename}"
-        except OSError:
-            raise HTTPException(status_code=500, detail="Cloudinary not configured and local filesystem is read-only")
+        raise HTTPException(status_code=500, detail="Failed to upload file to GridFS")
             
     committee = db.committees.find_one({"_id": ObjectId(event["committee_id"])})
     committee_name = committee["name"] if committee else "Unknown"

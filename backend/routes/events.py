@@ -281,32 +281,9 @@ async def upload_poster(file: UploadFile = File(...), current_user: UserResponse
     if len(content) > 5 * 1024 * 1024:
         raise HTTPException(status_code=400, detail='File too large (max 5MB)')
         
+    from services.file_storage import upload_file
     try:
-        import cloudinary
-        import cloudinary.uploader
-        
-        # Configure cloudinary if env vars are present
-        cloud_name = os.getenv("CLOUDINARY_CLOUD_NAME")
-        api_key = os.getenv("CLOUDINARY_API_KEY")
-        api_secret = os.getenv("CLOUDINARY_API_SECRET")
-        
-        if not cloud_name or not api_key or not api_secret:
-            raise Exception("Cloudinary credentials not configured")
-            
-        cloudinary.config(
-            cloud_name=cloud_name,
-            api_key=api_key,
-            api_secret=api_secret
-        )
-        
-        # Upload from memory (content is bytes)
-        upload_result = cloudinary.uploader.upload(content, folder="campushub/posters")
-        return {'poster_url': upload_result.get('secure_url')}
+        file_id = upload_file(content, filename=file.filename, content_type=file.content_type)
+        return {'poster_url': f'/api/files/{file_id}'}
     except Exception as e:
-        # Fallback to local storage if Cloudinary fails/is not configured and not on Vercel
-        try:
-            with open(file_path, 'wb') as f_out:
-                f_out.write(content)
-            return {'poster_url': f'/static/posters/{new_filename}'}
-        except OSError:
-            raise HTTPException(status_code=500, detail="Cloudinary not configured and local filesystem is read-only")
+        raise HTTPException(status_code=500, detail="Failed to upload file to GridFS")

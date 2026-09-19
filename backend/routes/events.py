@@ -261,8 +261,7 @@ async def delete_event(event_id: str, current_user: UserResponse = Depends(requi
 
 
 
-except OSError:
-    pass
+# Directory creation removed
 
 @router.post('/upload-poster')
 async def upload_poster(file: UploadFile = File(...), current_user: UserResponse = Depends(require_committee_admin)):

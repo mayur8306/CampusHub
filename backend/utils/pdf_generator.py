@@ -7,8 +7,7 @@ from datetime import datetime
 
 # Make sure directory exists
 CERT_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static", "certs")
-except OSError:
-    pass
+# Directory not needed, removed os.makedirs
 
 def generate_certificate_pdf(
     certificate_number: str,

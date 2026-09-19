@@ -21,6 +21,7 @@ from routes.announcements import router as announcements_router
 from routes.gallery import router as gallery_router
 from routes.feedback import router as feedback_router
 from routes.analytics import router as analytics_router
+from routes.files import router as files_router
 
 app = FastAPI(
     title="CampusHub API",
@@ -73,6 +74,7 @@ app.include_router(announcements_router)
 app.include_router(gallery_router)
 app.include_router(feedback_router)
 app.include_router(analytics_router)
+app.include_router(files_router)
 
 @app.get("/test-db")
 def test_db():

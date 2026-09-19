@@ -269,10 +269,6 @@ async def upload_poster(file: UploadFile = File(...), current_user: UserResponse
     if file.content_type not in allowed_types:
         raise HTTPException(status_code=400, detail='Invalid file type. Only JPEG, PNG, and WebP are allowed.')
         
-    ext = file.filename.split('.')[-1].lower() if '.' in file.filename else 'jpg'
-    new_filename = f'{uuid.uuid4().hex}.{ext}'
-    file_path = os.path.join(POSTER_DIR, new_filename)
-    
     content = await file.read()
     if len(content) > 5 * 1024 * 1024:
         raise HTTPException(status_code=400, detail='File too large (max 5MB)')

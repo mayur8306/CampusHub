@@ -5,117 +5,134 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Event Details - CampusHub</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="/css/style.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 </head>
-<body>
-    
-    <nav class="landing-nav sticky-top shadow-sm">
-        <div class="container d-flex justify-content-between align-items-center">
-            <a class="navbar-brand" href="/index.html">CampusHub</a>
-            <div class="d-flex gap-3">
-                <a href="/events.html" class="btn btn-link text-decoration-none text-secondary fw-medium">Events</a>
-                <a href="/login.html" class="btn btn-outline-primary fw-medium" id="navLogin">Login</a>
-                <a href="/signup.html" class="btn btn-primary fw-medium" id="navSignup">Sign Up</a>
-                <a href="/student/dashboard.html" class="btn btn-primary fw-medium d-none" id="navDash">Dashboard</a>
+<body class="bg-light">
+    <!-- Navbar / App Shell will be injected here -->
+    <div id="appShell">
+        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom fixed-top">
+            <div class="container">
+                <a class="navbar-brand fw-bold text-primary" href="/">CampusHub</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="/events.html">Events</a>
+                        </li>
+                    </ul>
+                    <div class="d-flex gap-2" id="navActions">
+                        <a href="/login.html" class="btn btn-outline-primary fw-medium" id="navLogin">Login</a>
+                        <a href="/signup.html" class="btn btn-primary fw-medium" id="navSignup">Sign Up</a>
+                        <a href="#" class="btn btn-primary fw-medium d-none" id="navDash">Dashboard</a>
+                    </div>
+                </div>
             </div>
-        </div>
-    </nav>
-
-
-    <div class="container py-5" id="eventContainer">
-        <div class="empty-state">Loading event details...</div>
+        </nav>
+        <div style="height: 76px;"></div> <!-- Spacer -->
     </div>
 
+    <!-- Main Content -->
+    <div class="container py-5" id="eventContainer">
+        <div class="empty-state">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-3 text-muted">Loading event details...</p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/js/api.js"></script>
     <script src="/js/auth.js"></script>
     <script src="/js/common.js"></script>
+    
     <script>
-        let eventId = new URLSearchParams(window.location.search).get('id');
+        // Ensure globals exist
+        let eventId = null;
         let currentUser = null;
 
         document.addEventListener('DOMContentLoaded', async () => {
-            if (Auth.isAuthenticated()) {
-                document.getElementById('navLogin').classList.add('d-none');
-                document.getElementById('navSignup').classList.add('d-none');
-                
-                try {
-                    const tokenParts = Auth.getToken().split('.');
-                    if (tokenParts.length === 3) {
-                        const payload = JSON.parse(atob(tokenParts[1]));
-                        if (payload.role === 'committee_admin') {
-                            document.getElementById('navDash').href = '/admin/dashboard.html';
-                        } else if (payload.role === 'super_admin') {
-                            document.getElementById('navDash').href = '/superadmin/dashboard.html';
+            try {
+                // Initialize UI based on Auth
+                if (Auth.isAuthenticated()) {
+                    const loginBtn = document.getElementById('navLogin');
+                    const signupBtn = document.getElementById('navSignup');
+                    const dashBtn = document.getElementById('navDash');
+                    
+                    if (loginBtn) loginBtn.classList.add('d-none');
+                    if (signupBtn) signupBtn.classList.add('d-none');
+                    if (dashBtn) dashBtn.classList.remove('d-none');
+
+                    // Try to get token payload for basic routing
+                    try {
+                        const tokenParts = Auth.getToken().split('.');
+                        if (tokenParts.length === 3) {
+                            const payload = JSON.parse(atob(tokenParts[1]));
+                            if (payload.role === 'committee_admin') {
+                                dashBtn.href = '/admin/dashboard.html';
+                            } else if (payload.role === 'super_admin') {
+                                dashBtn.href = '/superadmin/dashboard.html';
+                            } else {
+                                dashBtn.href = '/student/dashboard.html';
+                            }
                         }
+                    } catch(e) {
+                        console.warn("Could not parse token payload for dashboard routing", e);
                     }
-                } catch(e) {}
 
-                document.getElementById('navDash').classList.remove('d-none');
-                try { currentUser = await Auth.getCurrentUser(); } catch(e) {}
+                    // Fetch full user details asynchronously
+                    try {
+                        currentUser = await Auth.getCurrentUser();
+                    } catch(e) {
+                        console.warn("Could not fetch current user details", e);
+                    }
+                }
+
+                // Get event ID from URL
+                try {
+                    eventId = new URLSearchParams(window.location.search).get('id');
+                } catch(e) {
+                    console.error("Failed to parse URL params", e);
+                }
+
+                const container = document.getElementById('eventContainer');
+                
+                if (!eventId) {
+                    container.innerHTML = '<div class="alert alert-danger shadow-sm border-0">No event specified in the URL.</div>';
+                    return;
+                }
+
+                // Load the event
+                await loadEvent();
+                
+            } catch (fatalError) {
+                console.error("Fatal error during page initialization:", fatalError);
+                const container = document.getElementById('eventContainer');
+                if (container) {
+                    container.innerHTML = `<div class="alert alert-danger shadow-sm border-0">A critical error occurred while initializing the page: ${fatalError.message}</div>`;
+                }
             }
-
-            if (!eventId) {
-                document.getElementById('eventContainer').innerHTML = '<div class="alert alert-danger">No event specified.</div>';
-                return;
-            }
-
-            loadEvent();
         });
 
-        
-        async function setupLayout() {
-            if (currentUser && currentUser.role === 'student') {
-                document.querySelector('.landing-nav').classList.add('d-none');
-                
-                const appLayout = document.createElement('div');
-                appLayout.className = 'app-layout';
-                
-                const sidebar = document.createElement('aside');
-                sidebar.className = 'app-sidebar';
-                sidebar.innerHTML = 
-                    <div class="sidebar-header">
-                        <a href="/student/dashboard.html" class="sidebar-brand text-decoration-none">CampusHub</a>
-                    </div>
-                    <nav class="sidebar-nav">
-                        <a href="/student/dashboard.html" class="sidebar-link">Dashboard</a>
-                        <a href="/student/events.html" class="sidebar-link active">Events</a>
-                        <a href="/student/registrations.html" class="sidebar-link">My Registrations</a>
-                        <a href="/student/certificates.html" class="sidebar-link">Certificates</a>
-                        <a href="/student/gallery.html" class="sidebar-link">Gallery</a>
-                        <a href="/student/profile.html" class="sidebar-link">Profile</a>
-                    </nav>
-                    <div class="sidebar-footer">
-                        <div class="user-info">
-                            <div class="user-name" id="sidebarUserName">\</div>
-                            <div class="user-role">\</div>
-                        </div>
-                        <button class="btn btn-outline-danger w-100 mt-3" onclick="Auth.logout()">Log Out</button>
-                    </div>
-                ;
-                
-                const appMain = document.createElement('main');
-                appMain.className = 'app-main';
-                
-                const oldContainer = document.getElementById('eventContainer');
-                oldContainer.parentNode.insertBefore(appLayout, oldContainer);
-                appLayout.appendChild(sidebar);
-                appLayout.appendChild(appMain);
-                appMain.appendChild(oldContainer);
-            }
-        }
-
         async function loadEvent() {
-            await setupLayout();
             const container = document.getElementById('eventContainer');
             try {
                 const ev = await ApiClient.get(`/events/${eventId}`);
                 
+                if (!ev) {
+                    throw new Error("Event data is empty or malformed");
+                }
+                
                 let registrationSection = '';
                 
-                if (!ev.registration_required) {
+                // Safely evaluate registration rules
+                if (ev.registration_required === false) {
                     registrationSection = '<div class="alert alert-info border-0 shadow-sm">No registration required for this event.</div>';
-                } else if (ev.status !== 'published') {
-                    registrationSection = '<div class="alert alert-warning border-0 shadow-sm">Registration is currently unavailable.</div>';
+                } else if (ev.status && ev.status !== 'published') {
+                    registrationSection = '<div class="alert alert-warning border-0 shadow-sm">Registration is currently unavailable (Event is not published).</div>';
                 } else if (!currentUser) {
                     registrationSection = `
                         <div class="card shadow-sm border-0 bg-light p-4 text-center">
@@ -148,20 +165,44 @@
                     registrationSection = '<div class="alert alert-secondary border-0 shadow-sm">Admins cannot register for events.</div>';
                 }
 
+                // Safely extract and format fields to prevent template literals from crashing
+                const safeTitle = ev.title || ev.event_title || ev.name || ev.event_name || 'Untitled Event';
+                const safeDesc = ev.description || 'No description available.';
+                const safeCommCode = ev.committee_code || ev.committee || 'Unknown Committee';
+                const safeType = (ev.event_type || 'Event').toUpperCase();
+                
+                const safeStartDate = ev.start_date || ev.start_datetime || ev.event_date;
+                const safeEndDate = ev.end_date || ev.end_datetime || ev.event_date;
+                let dateDisplay = '';
+                if (safeStartDate && safeEndDate && safeStartDate !== safeEndDate) {
+                    dateDisplay = `${formatDate(safeStartDate)} - ${formatDate(safeEndDate)}`;
+                } else if (safeStartDate) {
+                    dateDisplay = formatDate(safeStartDate);
+                } else {
+                    dateDisplay = 'Date TBD';
+                }
+
+                const timeDisplay = (ev.start_time && ev.end_time) 
+                    ? `${formatTime12h(ev.start_time)} - ${formatTime12h(ev.end_time)}`
+                    : (ev.start_time ? formatTime12h(ev.start_time) : 'Time TBD');
+                
+                const safeVenue = ev.venue || 'Venue TBD';
+                
+                // Build HTML
                 container.innerHTML = `
                     <div class="row g-5">
                         <div class="col-md-8">
                             ${ev.poster_url 
                                 ? `<img src="${getImageUrl(ev.poster_url)}" class="img-fluid rounded-4 mb-4 w-100 shadow-sm" style="max-height: 400px; object-fit: cover;" alt="Event Poster">` 
-                                : `<div class="event-img-placeholder rounded-4 mb-4 shadow-sm w-100" style="height: 300px;">${ev.title.substring(0,2).toUpperCase()}</div>`
+                                : `<div class="event-img-placeholder rounded-4 mb-4 shadow-sm w-100" style="height: 300px; display: flex; align-items: center; justify-content: center; font-size: 3rem; background: #e9ecef; color: #adb5bd;">${safeTitle.substring(0,2).toUpperCase()}</div>`
                             }
-                            <span class="badge badge-published mb-3 fs-6">${ev.committee_code}</span>
-                            <span class="badge bg-secondary mb-3 ms-2 fs-6">${ev.event_type.toUpperCase()}</span>
-                            <h1 class="mb-3 fw-bold display-5">${ev.title}</h1>
-                            <p class="lead text-muted mb-5">${ev.start_date ? (ev.start_date === ev.end_date ? formatDate(ev.start_date) : formatDate(ev.start_date) + ' - ' + formatDate(ev.end_date)) : formatDate(ev.event_date)} • ${formatTime12h(ev.start_time)} - ${formatTime12h(ev.end_time)} • ${ev.venue}</p>
+                            <span class="badge badge-published mb-3 fs-6">${safeCommCode}</span>
+                            <span class="badge bg-secondary mb-3 ms-2 fs-6">${safeType}</span>
+                            <h1 class="mb-3 fw-bold display-5">${safeTitle}</h1>
+                            <p class="lead text-muted mb-5">${dateDisplay} • ${timeDisplay} • ${safeVenue}</p>
                             
                             <h4 class="fw-bold border-bottom pb-2 mb-4">About the Event</h4>
-                            <p style="white-space: pre-wrap; font-size: 1.1rem; line-height: 1.7;" class="text-secondary mb-4">${ev.description}</p>
+                            <p style="white-space: pre-wrap; font-size: 1.1rem; line-height: 1.7;" class="text-secondary mb-4">${safeDesc}</p>
                             
                             ${ev.additional_info ? `
                             <h4 class="fw-bold border-bottom pb-2 mb-4">Additional Requirements / Info</h4>
@@ -182,7 +223,7 @@
                                         <ul class="list-unstyled mb-0 text-muted">
                                             <li class="mb-3 d-flex align-items-center">
                                                 <span class="fs-5 me-3">📍</span> 
-                                                <span><strong>Venue:</strong><br>${ev.venue}</span>
+                                                <span><strong>Venue:</strong><br>${safeVenue}</span>
                                             </li>
                                             ${ev.registration_deadline ? `
                                             <li class="mb-3 d-flex align-items-center">
@@ -205,7 +246,15 @@
                     </div>
                 `;
             } catch (err) {
-                container.innerHTML = `<div class="empty-state text-danger">${err.message || 'Failed to load event details.'}</div>`;
+                console.error("Error in loadEvent:", err);
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="alert alert-danger shadow-sm border-0 text-start">
+                            <h4 class="alert-heading border-bottom pb-2">Failed to load event details</h4>
+                            <p class="mb-0 mt-3">${err.message || 'An unknown network or server error occurred.'}</p>
+                            <button class="btn btn-outline-danger btn-sm mt-3" onclick="window.location.reload()">Retry</button>
+                        </div>
+                    </div>`;
             }
         }
 
@@ -233,7 +282,9 @@
                     localStorage.setItem('campushub_registration_updated', Date.now().toString());
                 } catch(e) {}
                 loadEvent(); // reload details to show Registered state
-                showToast('Successfully registered!', 'success');
+                if (typeof showToast === 'function') {
+                    showToast('Successfully registered!', 'success');
+                }
             } catch (err) {
                 errDiv.textContent = err.message || 'Registration failed';
                 errDiv.classList.remove('d-none');

@@ -199,6 +199,16 @@ async def update_event(event_id: str, update_data: EventUpdate, current_user: Us
     if not update_dict:
         return format_event_response(event)
         
+    if "poster_url" in update_dict:
+        old_poster = event.get("poster_url")
+        new_poster = update_dict.get("poster_url")
+        if old_poster and new_poster != old_poster:
+            if old_poster.startswith("/api/files/"):
+                file_id = old_poster.split("/")[-1]
+                if ObjectId.is_valid(file_id):
+                    from services.file_storage import delete_file
+                    delete_file(file_id)
+
     if "event_type" in update_dict and update_dict["event_type"]:
         update_dict["event_type"] = update_dict["event_type"].value
     if "status" in update_dict and update_dict["status"]:

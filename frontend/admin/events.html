@@ -219,6 +219,11 @@
             }
             
             await loadEvents();
+            
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('create') === 'true') {
+                openEventModal();
+            }
         });
 
         async function loadEvents() {
@@ -301,17 +306,19 @@
             document.getElementById('eventForm').reset();
             const title = document.getElementById('eventModalLabel');
             document.getElementById('evPosterFile').value = '';
-            if (ev && ev.poster_url) {
-                document.getElementById('btnRemovePoster').classList.remove('d-none');
-            } else {
-                document.getElementById('btnRemovePoster').classList.add('d-none');
-            }
-
             document.getElementById('evPosterExistingUrl').value = '';
+            document.getElementById('btnRemovePoster').classList.add('d-none');
             
             if (eventId) {
                 title.textContent = 'Edit Event';
                 const ev = myEvents.find(e => e.id === eventId);
+                
+                if (ev && ev.poster_url) {
+                    document.getElementById('btnRemovePoster').classList.remove('d-none');
+                } else {
+                    document.getElementById('btnRemovePoster').classList.add('d-none');
+                }
+
                 document.getElementById('eventId').value = ev.id;
                 document.getElementById('evTitle').value = ev.title;
                 document.getElementById('evType').value = ev.event_type;
@@ -342,12 +349,6 @@
         function removePoster() {
             document.getElementById('evPosterExistingUrl').value = '';
             document.getElementById('evPosterFile').value = '';
-            if (ev && ev.poster_url) {
-                document.getElementById('btnRemovePoster').classList.remove('d-none');
-            } else {
-                document.getElementById('btnRemovePoster').classList.add('d-none');
-            }
-
             document.getElementById('btnRemovePoster').classList.add('d-none');
             showToast('Poster staged for removal. Save event to apply.', 'info');
         }
